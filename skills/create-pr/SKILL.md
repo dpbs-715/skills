@@ -116,18 +116,27 @@ Use evidence in this order:
 3. Git remotes associated with the resolved source and target branches.
 
 Map GitHub, including GitHub Enterprise, to `gh`. Map GitLab.com and GitLab
-Self-Managed to `glab`.
+Self-Managed to `glab`. Confirm the platform from the user's project, repository
+instructions, or a verified host mapping. Treat a host name containing `gitlab`
+as a clue only.
 
 Do not pick `origin` merely because of its name. Inspect remote URLs, current
 upstream configuration, and remote branch existence. When a fork has `origin`
 and the canonical repository has `upstream`, distinguish the source repository
-from the target repository. Ask before writing if more than one mapping remains
-plausible.
+from the target repository. Ask before running platform commands if the
+platform, project, or source/target mapping remains ambiguous.
+
+For GitLab, take the full HTTP(S) project URL from the specified project or
+matching remote. Preserve the scheme, host, port, and full path. Strip the
+clone-only `.git` suffix from clone URLs and use a verified web URL for SSH
+remotes. Ask if the project URL remains ambiguous.
 
 Use explicit repository arguments for every platform command:
 
 - GitHub: `--repo [HOST/]OWNER/REPO`
-- GitLab: `--repo GROUP/PROJECT` or a full project URL
+- GitLab: `--repo "<full-project-url>"` for every Issue/MR lookup, duplicate
+  check, and creation. Use the URL of the MR's target project or the project
+  that owns the Issue. Never fall back to `gitlab.com` or another host.
 
 For cross-repository or fork requests, identify both repositories and confirm
 that the installed CLI version can express the relationship. On GitHub, use an
@@ -137,22 +146,26 @@ cannot target it unambiguously.
 
 ### 2. Check prerequisites and authentication
 
-Check Git and the selected platform CLI, then run its authentication status
-command for the resolved host.
+Check Git, the selected CLI, and host authentication. Before GitLab remote
+work, run `glab auth status --hostname <host>` and confirm the reported REST API
+endpoint matches the resolved instance. Use the project's domain or IP with
+any explicit port and omit the scheme.
 
-If a prerequisite is missing or unauthenticated:
-
-- stop before pushing or creating anything;
-- report the missing prerequisite and appropriate login command;
-- do not install software, expose tokens, request tokens in chat, or silently
-  fall back to a REST call.
+If a prerequisite is missing or authentication fails, stop remote work and
+report what is missing. For GitLab login, provide
+`glab auth login --hostname <host> --api-protocol <http-or-https>` with the
+same host and the confirmed protocol. Do not install software, expose tokens,
+or request tokens in chat.
 
 Prefer normal `gh` and `glab` commands. If they lack a required operation or
 field, use authenticated `gh api` or `glab api` against the same resolved host
-and repository, retaining the authorized scope and safety checks. Explain the
-fallback briefly; changing transport alone does not require another approval.
-Do not use it to bypass authentication or permission failures, broaden scope,
-or perform a write during preview-only work.
+and repository, retaining the authorized scope and safety checks. For
+`glab api`, pass `--hostname <host>` and use the verified project ID or
+URL-encoded full path for project requests. If the flag rejects a port, use
+the bare host only when it is authenticated for the same protocol, host, and
+port. Explain the fallback briefly. Changing transport alone does not require
+another approval. Do not bypass authentication or permissions, broaden scope,
+or write during preview-only work.
 
 ### 3. Resolve branch refs
 
@@ -207,7 +220,7 @@ request:
 
 ```sh
 gh pr list --repo OWNER/REPO --head <source>
-glab mr list --repo GROUP/PROJECT --source-branch <source>
+glab mr list --repo "<full-project-url>" --source-branch <source>
 ```
 
 Qualify the GitHub head with its owner for fork requests when needed. If an open
@@ -315,7 +328,7 @@ flags only when applicable.
 GitLab:
 
 ```sh
-glab mr create --repo GROUP/PROJECT --source-branch <source> --target-branch <target> --title <title> --description "$(cat "$pr_body_file")" --yes
+glab mr create --repo "<full-project-url>" --source-branch <source> --target-branch <target> --title <title> --description "$(cat "$pr_body_file")" --yes
 ```
 
 Set `pr_body_file` to the temporary Markdown file path. The quoted substitution
@@ -334,6 +347,12 @@ before retrying an uncertain creation; use only the same-scope authenticated
 API fallback described above when needed, and honor a CLI-only instruction.
 
 ## Result
+
+For GitLab, use the web URL from CLI output or the API's `web_url` field,
+including for an existing MR or a linked Issue. If the MR URL is missing and
+the IID is known, read it with
+`glab mr view <iid> --repo "<full-project-url>" --output json`.
+If the lookup yields no web URL, report it as unavailable.
 
 After completion, report:
 

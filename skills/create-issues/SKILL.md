@@ -40,29 +40,42 @@ Resolve the platform and repository from, in order:
 2. a supplied repository URL;
 3. the current repository's matching Git remote.
 
-Use GitHub CLI for GitHub and GitLab CLI for GitLab. Always pass an explicit
-repository argument:
+Use `gh` for GitHub and `glab` for GitLab. Confirm the platform from the user's
+project, repository instructions, or a verified host mapping. Treat a host name
+containing `gitlab` as a clue only.
+
+For GitLab, take the full HTTP(S) project URL from the specified project or
+matching remote. Preserve the scheme, host, port, and full path. Strip the
+clone-only `.git` suffix from clone URLs and use a verified web URL for SSH
+remotes. If the platform, project, or required development remote is ambiguous,
+ask before running platform commands. Never fall back to the default GitLab host.
+
+Pass an explicit repository argument to every Issue command:
 
 ```sh
 gh ... --repo [HOST/]OWNER/REPO
-glab ... --repo GROUP/PROJECT
+glab ... --repo "<full-project-url>"
 ```
 
-Inspect remotes rather than choosing whichever CLI is installed. If multiple
-remotes leave the issue destination or development remote genuinely ambiguous,
-ask before any write.
-
-For creation, check Git, the selected CLI, and authentication for the resolved
-host. If a prerequisite is missing, stop and provide the relevant login command.
-For preview-only work, missing authentication does not block drafting; identify
-any metadata that could not be validated. Do not install software, request
-tokens in chat, or bypass an authentication failure through an API.
+Check Git, the selected CLI, and host authentication before creation. If
+GitLab remote work is needed, check authentication first with
+`glab auth status --hostname <host>` and confirm the reported REST API
+endpoint matches the resolved instance. Use the project's domain or IP with
+any explicit port and omit the scheme.
+On failure, stop remote work and provide the login command for that host.
+For GitLab, use `glab auth login --hostname <host> --api-protocol <http-or-https>`
+with the same host and the confirmed protocol. Preview-only work can continue
+locally. Identify unverified metadata. Do not install software, request tokens
+in chat, or bypass authentication through an API.
 
 Prefer normal CLI commands. When a required operation or field is unavailable,
 authenticated `gh api` or `glab api` may target the same resolved host and
-repository within the user's authorized scope. Explain the fallback briefly;
-changing transport alone does not require confirmation. Honor CLI-only and
-preview-only restrictions, and do not bypass permission failures or broaden scope.
+repository within the user's authorized scope. For `glab api`, pass
+`--hostname <host>` and use the verified project ID or URL-encoded full path
+for project requests. If the flag rejects a port, use the bare host only when
+it is authenticated for the same protocol, host, and port. Explain the fallback
+briefly. Changing transport alone does not require confirmation. Honor CLI-only
+and preview-only restrictions. Do not bypass permissions or broaden scope.
 
 ### 2. Gather only useful context
 
@@ -93,7 +106,7 @@ terms, error identifiers, and component names:
 
 ```sh
 gh issue list --repo OWNER/REPO --state all --search "<terms>"
-glab issue list --repo GROUP/PROJECT --all --search "<terms>"
+glab issue list --repo "<full-project-url>" --all --search "<terms>"
 ```
 
 Pause only for a high-confidence duplicate describing the same underlying work;
@@ -110,7 +123,7 @@ a temporary Markdown file to preserve formatting and avoid quoting problems:
 
 ```sh
 gh issue create --repo OWNER/REPO --title "<title>" --body-file <body-file> --assignee "@me"
-glab issue create --repo GROUP/PROJECT --title "<title>" --description "$(cat "$issue_body_file")" --assignee "<authenticated-username>" --yes
+glab issue create --repo "<full-project-url>" --title "<title>" --description "$(cat "$issue_body_file")" --assignee "<authenticated-username>" --yes
 ```
 
 For GitLab, set `issue_body_file` to the temporary Markdown file path. The quoted
@@ -169,6 +182,12 @@ when the user identifies which issue to start. If branch creation fails after
 issue creation, preserve the issue and report the exact failed step.
 
 ## Result
+
+For GitLab, use the issue's actual web URL from CLI output or the API's
+`web_url` field, including for duplicate reports. If the URL is missing and
+the IID is known, read it with
+`glab issue view <iid> --repo "<full-project-url>" --output json`.
+If the lookup yields no web URL, report it as unavailable.
 
 Keep the response compact:
 
