@@ -20,8 +20,6 @@ export interface VendorSkillMeta {
   source: string
   skillsDir?: string
   skills: Record<string, string>
-  /** Repository-relative patch paths keyed by upstream skill name. */
-  patches?: Record<string, string>
 }
 
 export interface DirectoryLinkTarget {

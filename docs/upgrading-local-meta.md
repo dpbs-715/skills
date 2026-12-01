@@ -35,15 +35,14 @@ The shared defaults already include `server-ops`. Its private inventory
 
 ## UI Designer Skills
 
-`frontend-design` and `visual-design-foundations` now sync from GitHub
-submodules. Remove their old `vendor/ui-designer-skills/` rows from
-`localSkillSources` and copy `vendors['anthropic-skills']` and
-`vendors['wshobson-agents']` from `meta.template.ts`, including its `patches`
-mapping. Keep both skills in `agentOnlySkills`.
-
-If Impeccable is missing, also copy `Skill.Impeccable`, `vendors.impeccable`,
-and its `agentOnlySkills` entry. Run `pnpm skills init`, `pnpm skills sync`,
-and `pnpm skills link` to refresh the role bundles.
+`frontend-design`, `visual-design-foundations`, and `impeccable` are local
+snapshots in `vendor/ui-designer-skills/`. If your `meta.ts` still lists
+`anthropic-skills`, `wshobson-agents`, or `impeccable` under `vendors`, remove
+those entries so `pnpm skills init` will not add the submodules back. Copy the
+three `localSkillSources` rows from `meta.template.ts` and keep the skills in
+`agentOnlySkills`. If Impeccable is new to your configuration, also add
+`Skill.Impeccable` and its `agentOnlySkills` entry. Run `pnpm skills link` to
+refresh the role bundles.
 
 ## Skill Feedback
 

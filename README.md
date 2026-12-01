@@ -24,8 +24,7 @@ and, when updating an older checkout, [Upgrading local meta.ts](docs/upgrading-l
 | `agents/` | Role definitions: `AGENT.md` instructions plus an `agent.json` manifest. |
 | `teams/` | Reusable team templates (currently none). |
 | `knowledge/` | Private, Git-ignored notes and index for `personal-knowledge`. |
-| `vendor/` | Upstream skill repositories tracked as Git submodules. |
-| `patches/vendor/` | Local corrections applied to synced skill bundles. |
+| `vendor/` | Third-party skill submodules and the UI designer skill snapshots. |
 | `generated/` | Git-ignored rendered skills and roles. Never edit by hand. |
 | `local/` | Git-ignored private state: project maps, Apifox credentials, server inventory, skill-feedback reports. |
 | `scripts/` | The `pnpm skills` CLI, its commands, shared library, and tests. |
@@ -78,7 +77,7 @@ those rules through managed instructions. See [Rendering and linking](docs/linki
 | Role | Responsibility | Role-only skills |
 | --- | --- | --- |
 | [Product manager](agents/product-manager/AGENT.md) | Clarify needs, scope, and acceptance criteria. | [before-you-build](skills/before-you-build/SKILL.md) |
-| [UI designer](agents/ui-designer/AGENT.md) | Design hierarchy, layouts, component states, responsive behavior, and handoff. | [visual-design-foundations](https://github.com/wshobson/agents/tree/main/plugins/ui-design/skills/visual-design-foundations), [frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design), [Impeccable](https://github.com/pbakaus/impeccable) |
+| [UI designer](agents/ui-designer/AGENT.md) | Design hierarchy, layouts, component states, responsive behavior, and handoff. | [visual-design-foundations](vendor/ui-designer-skills/visual-design-foundations/SKILL.md), [frontend-design](vendor/ui-designer-skills/frontend-design/SKILL.md), [Impeccable](vendor/ui-designer-skills/impeccable/SKILL.md) |
 | [Frontend engineer](agents/frontend-engineer/AGENT.md) | Implement and review frontend components and interactions. | — |
 | [Visual artist](agents/visual-artist/AGENT.md) | Create visual artwork and poster concepts. | `scenes-gathered-zine-v1-3`, `scene-distillation-zine-v1-3` |
 | [Three.js engineer](agents/threejs-engineer/AGENT.md) | Build and verify Three.js scenes, animation, and interaction. | `threejs-fundamentals`, `threejs-interaction`, `threejs-animation` |

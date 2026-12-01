@@ -71,6 +71,9 @@ export const localSkillSources = [
     { kind: 'directory', name: Skill.ApifoxInit, path: 'skills/apifox-init' },
     { kind: 'directory', name: Skill.TeamWorkflow, path: 'skills/team-workflow' },
     { kind: 'directory', name: Skill.BeforeYouBuild, path: 'skills/before-you-build' },
+    { kind: 'directory', name: Skill.VisualDesignFoundations, path: 'vendor/ui-designer-skills/visual-design-foundations' },
+    { kind: 'directory', name: Skill.FrontendDesign, path: 'vendor/ui-designer-skills/frontend-design' },
+    { kind: 'directory', name: Skill.Impeccable, path: 'vendor/ui-designer-skills/impeccable' },
     { kind: 'directory', name: Skill.CreatePageDesc, path: 'skills/create-page-desc' },
     { kind: 'directory', name: Skill.CreateIssues, path: 'skills/create-issues' },
     { kind: 'directory', name: Skill.CreatePr, path: 'skills/create-pr' },
@@ -142,29 +145,6 @@ export const localSkillSources = [
 ] as const satisfies readonly LocalSkillSource[]
 
 export const vendors: Record<string, VendorSkillMeta> = {
-    'anthropic-skills': {
-        source: 'https://github.com/anthropics/skills.git',
-        skills: {
-            'frontend-design': Skill.FrontendDesign,
-        },
-    },
-    'wshobson-agents': {
-        source: 'https://github.com/wshobson/agents.git',
-        skillsDir: 'plugins/ui-design/skills',
-        skills: {
-            'visual-design-foundations': Skill.VisualDesignFoundations,
-        },
-        patches: {
-            'visual-design-foundations': 'patches/vendor/visual-design-foundations-wcag.patch',
-        },
-    },
-    impeccable: {
-        source: 'https://github.com/pbakaus/impeccable.git',
-        skillsDir: '.agents/skills',
-        skills: {
-            impeccable: Skill.Impeccable,
-        },
-    },
     'typesafe-ai-skills': {
         source: 'https://github.com/typesafe-ai/skills.git',
         skills: {
