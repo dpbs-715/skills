@@ -10,3 +10,12 @@
 [submodule "vendor/typesafe-ai-skills"]
 	path = vendor/typesafe-ai-skills
 	url = https://github.com/typesafe-ai/skills.git
+[submodule "vendor/impeccable"]
+	path = vendor/impeccable
+	url = https://github.com/pbakaus/impeccable.git
+[submodule "vendor/anthropic-skills"]
+	path = vendor/anthropic-skills
+	url = https://github.com/anthropics/skills.git
+[submodule "vendor/wshobson-agents"]
+	path = vendor/wshobson-agents
+	url = https://github.com/wshobson/agents.git

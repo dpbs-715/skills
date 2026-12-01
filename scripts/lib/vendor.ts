@@ -1,5 +1,5 @@
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { cp, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
+import { join, relative, sep } from 'node:path'
 
 import { vendors as defaultVendors } from './config.ts'
 import type { VendorSkillMeta } from './metaTypes.ts'
@@ -42,24 +42,31 @@ async function defaultResolveGitSha(path: string): Promise<string | null> {
   }
 }
 
-async function copyLicense(vendorPath: string, outputPath: string): Promise<void> {
+async function copyVendorAttribution(vendorPath: string, outputPath: string): Promise<void> {
   for (const licenseName of LICENSE_NAMES) {
     const licensePath = join(vendorPath, licenseName)
     if (!await pathExists(licensePath))
       continue
 
     await cp(licensePath, join(outputPath, 'LICENSE.md'))
-    return
+    break
   }
+
+  const vendorNotice = join(vendorPath, 'NOTICE.md')
+  const outputNotice = join(outputPath, 'NOTICE.md')
+  if (await pathExists(vendorNotice) && !await pathExists(outputNotice))
+    await cp(vendorNotice, outputNotice)
 }
 
 function syncInfo({
   date,
+  patch,
   repository,
   sha,
   source,
 }: {
   date: string
+  patch?: string
   repository: string
   sha: string | null
   source: string
@@ -70,7 +77,49 @@ function syncInfo({
 - **Repository:** ${repository}
 - **Git SHA:** \`${sha ?? 'unknown'}\`
 - **Synced:** ${date}
-`
+${patch ? `- **Local patch:** \`${patch}\`\n` : ''}`
+}
+
+async function installVendorBundle({
+  root,
+  vendorPath,
+  sourcePath,
+  outputSkill,
+  patch,
+  provenance,
+}: {
+  root: string
+  vendorPath: string
+  sourcePath: string
+  outputSkill: string
+  patch?: string
+  provenance: string
+}): Promise<void> {
+  const generatedDir = join(root, GENERATED_SKILLS_DIR)
+  await mkdir(generatedDir, { recursive: true })
+  const stagingDir = await mkdtemp(join(generatedDir, '.vendor-sync-'))
+  const stagedPath = join(stagingDir, 'bundle')
+  try {
+    await cp(sourcePath, stagedPath, { recursive: true })
+    if (patch) {
+      const patchDirectory = relative(root, stagedPath).split(sep).join('/')
+      try {
+        await execFileText('git', ['apply', '--no-index', '--directory', patchDirectory, '--', patch], root)
+      }
+      catch (error) {
+        throw new Error(`Could not apply local patch ${patch} to ${outputSkill}; review it against upstream.`, { cause: error })
+      }
+    }
+    await copyVendorAttribution(vendorPath, stagedPath)
+    await writeFile(join(stagedPath, 'SYNC.md'), provenance)
+
+    const outputPath = join(generatedDir, outputSkill)
+    await rm(outputPath, { recursive: true, force: true })
+    await rename(stagedPath, outputPath)
+  }
+  finally {
+    await rm(stagingDir, { recursive: true, force: true })
+  }
 }
 
 function assertUniqueOutputSkills(vendors: Record<string, VendorSkillMeta>): void {
@@ -123,17 +172,21 @@ export async function syncVendorSkills({
         continue
       }
 
-      const outputPath = join(root, GENERATED_SKILLS_DIR, outputSkill)
-      await rm(outputPath, { recursive: true, force: true })
-      await mkdir(outputPath, { recursive: true })
-      await cp(sourcePath, outputPath, { recursive: true })
-      await copyLicense(vendorPath, outputPath)
-      await writeFile(join(outputPath, 'SYNC.md'), syncInfo({
-        date,
-        repository: vendor.source,
-        sha,
-        source: `vendor/${vendorName}/${skillsDir}/${sourceSkill}`,
-      }))
+      const patch = vendor.patches?.[sourceSkill]
+      await installVendorBundle({
+        root,
+        vendorPath,
+        sourcePath,
+        outputSkill,
+        patch,
+        provenance: syncInfo({
+          date,
+          patch,
+          repository: vendor.source,
+          sha,
+          source: `vendor/${vendorName}/${skillsDir}/${sourceSkill}`,
+        }),
+      })
 
       results.push({ ...resultBase, status: 'synced' })
     }

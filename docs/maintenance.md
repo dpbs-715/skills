@@ -61,10 +61,21 @@ edit synced skill directories by hand; update the vendor submodule and re-run
 `pnpm skills sync`. `pnpm skills check` fetches submodules and reports upstream
 updates.
 
-`vendor/ui-designer-skills/` is a committed snapshot rather than a submodule; its
-skills are declared as directory sources in `localSkillSources`. Vendored
-submodule sources are available locally after `pnpm skills init`; only the
-skills selected in `vendors` or `localSkillSources` are used.
+For local corrections, set `patches` on a vendor entry. Map the upstream skill
+directory name to a repository-relative Git patch whose file paths start at the
+skill root. Sync applies the patch to the generated copy, records it in
+`SYNC.md`, and leaves the submodule untouched. If a patch no longer applies,
+sync reports the failure and keeps that skill's previous generated copy.
+Review the upstream change before updating or removing the patch.
+
+`visual-design-foundations` uses the
+[WCAG patch](../patches/vendor/visual-design-foundations-wcag.patch) to retain
+corrected large-text thresholds, enhanced contrast ratios, and the white-on-blue
+contrast example.
+
+Impeccable is an official GitHub submodule at `vendor/impeccable/`. Sync copies
+its `.agents/skills/impeccable/` package and upstream license and notice into
+`generated/impeccable/`; it remains available only to the UI designer role.
 
 ## Status, Validation, and Cleanup
 

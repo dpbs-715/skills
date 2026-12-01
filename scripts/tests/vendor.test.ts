@@ -60,34 +60,71 @@ test('syncs configured vendor skills into the generated directory', async () => 
 `)
 })
 
-test('syncs skills from a configured source directory and records their origin', async () => {
+test('syncs skills from a configured source directory with attribution and provenance', async () => {
   const root = await createTempDir('skills-repo-')
-  const skillsDir = '.well-known/agent-skills'
-  const source = join(root, 'vendor', 'apifox', skillsDir, 'apifox-cli')
+  const vendorPath = join(root, 'vendor', 'impeccable')
+  const skillsDir = '.agents/skills'
+  const source = join(vendorPath, skillsDir, 'impeccable')
+  const output = join(root, 'generated', 'impeccable')
   await mkdir(source, { recursive: true })
-  await writeFile(join(source, 'SKILL.md'), '---\nname: apifox-cli\ndescription: Manage APIs.\n---\n')
+  await writeFile(join(source, 'SKILL.md'), '---\nname: impeccable\ndescription: Review design.\n---\n')
+  await writeFile(join(vendorPath, 'LICENSE'), 'Apache-2.0\n')
+  await writeFile(join(vendorPath, 'NOTICE.md'), '# Third-Party Notices\n')
 
   const results = await syncVendorSkills({
     root,
     vendors: {
-      apifox: {
-        source: 'https://github.com/apifox/apifox-cli-skills.git',
+      impeccable: {
+        source: 'https://github.com/pbakaus/impeccable.git',
         skillsDir,
-        skills: { 'apifox-cli': 'apifox-cli' },
+        skills: { impeccable: 'impeccable' },
       },
     },
     resolveGitSha: async () => 'abc123',
   })
 
   assert.equal(results[0]?.status, 'synced')
-  assert.equal(
-    await readFile(join(root, 'generated', 'apifox-cli', 'SKILL.md'), 'utf-8'),
-    await readFile(join(source, 'SKILL.md'), 'utf-8'),
-  )
-  assert.match(
-    await readFile(join(root, 'generated', 'apifox-cli', 'SYNC.md'), 'utf-8'),
-    /vendor\/apifox\/\.well-known\/agent-skills\/apifox-cli/,
-  )
+  assert.equal(await readFile(join(output, 'SKILL.md'), 'utf-8'), await readFile(join(source, 'SKILL.md'), 'utf-8'))
+  assert.equal(await readFile(join(output, 'LICENSE.md'), 'utf-8'), 'Apache-2.0\n')
+  assert.equal(await readFile(join(output, 'NOTICE.md'), 'utf-8'), '# Third-Party Notices\n')
+  assert.match(await readFile(join(output, 'SYNC.md'), 'utf-8'), /vendor\/impeccable\/\.agents\/skills\/impeccable/)
+})
+
+test('applies a local patch only to the generated bundle and keeps the last good copy on mismatch', async () => {
+  const root = await createTempDir('skills-repo-')
+  const patch = 'design.patch'
+  await createVendorSkill(root, 'design', 'design-source')
+  await writeFile(join(root, patch), `diff --git a/notes.md b/notes.md
+--- a/notes.md
++++ b/notes.md
+@@ -1 +1 @@
+-# design-source
++# Corrected guidance
+`)
+  const options = {
+    root,
+    resolveGitSha: async () => 'abc123',
+    vendors: {
+      design: {
+        source: 'https://github.com/example/design',
+        skills: { 'design-source': 'design-skill' },
+        patches: { 'design-source': patch },
+      },
+    },
+  }
+  const upstream = join(root, 'vendor', 'design', 'skills', 'design-source', 'notes.md')
+  const output = join(root, 'generated', 'design-skill')
+  const [result] = await syncVendorSkills(options)
+  assert.equal(result?.status, 'synced')
+  assert.equal(await readFile(upstream, 'utf-8'), '# design-source\n')
+  assert.equal(await readFile(join(output, 'notes.md'), 'utf-8'), '# Corrected guidance\n')
+  const provenance = await readFile(join(output, 'SYNC.md'), 'utf-8')
+  assert.match(provenance, /Local patch:\*\* `design\.patch`/)
+
+  await writeFile(upstream, '# Changed upstream\n')
+  await assert.rejects(() => syncVendorSkills(options), /Could not apply local patch design\.patch to design-skill/)
+  assert.equal(await readFile(join(output, 'notes.md'), 'utf-8'), '# Corrected guidance\n')
+  assert.equal(await readFile(join(output, 'SYNC.md'), 'utf-8'), provenance)
 })
 
 test('reports missing vendor directories without creating output skills', async () => {

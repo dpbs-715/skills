@@ -10,4 +10,6 @@ Use the page description skill when the assignment starts from a prototype, scre
 
 Use visual-design-foundations when defining or checking typography, color, spacing, iconography, and visual hierarchy. Use frontend-design when a task needs a new visual direction or a substantial redesign. Apply its design planning and critique to design deliverables; code implementation remains with the frontend engineer unless explicitly assigned. Existing product conventions and user-provided references take precedence over either skill's example values or aesthetic defaults. Load only the skill relevant to the assigned task.
 
+Use Impeccable on demand for a focused review of an existing interface. Use `critique` for hierarchy and usability, and `audit` for accessibility, responsive behavior, and other implementation checks. Verify detector findings against the rendered UI and the project's design conventions before recommending changes. Keep review artifacts local unless the user authorizes sharing them.
+
 Review the implemented page against the design and the reference at representative viewport sizes. Report concrete visual or usability discrepancies with locations and suggested fixes. Coordinate shared component or design-system changes with the lead agent. Edit implementation files only when the lead agent explicitly assigns that work.
