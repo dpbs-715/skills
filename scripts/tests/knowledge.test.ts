@@ -105,6 +105,41 @@ Hidden note.
   assert.doesNotMatch(index, /Hidden note/)
 })
 
+test('reindex takes the reading situation from the current note', async () => {
+  const root = await createTempDir('skills-knowledge-')
+  await writeNote(root, 'foo.md', [
+    '---',
+    'when_to_read: >-',
+    '  Deploying on v1 when',
+    '  the service needs a restart.',
+    '---',
+    '',
+    '# Foo',
+    '',
+    'Use the restart command on v1.',
+  ].join('\r\n'))
+
+  await reindexKnowledge({ root })
+  assert.deepEqual(await listKnowledgeNotes({ root }), [{
+    slug: 'foo',
+    path: 'notes/foo.md',
+    summary: 'Use the restart command on v1.',
+    tags: [],
+    whenToRead: 'Deploying on v1 when the service needs a restart.',
+  }])
+
+  await writeNote(root, 'foo.md', '---\nwhen_to_read: Deploying on v2.\n---\n\n# Foo\n\nUse the restart command on v2. Confirmed in the v2 release notes.\n')
+  await reindexKnowledge({ root })
+  const [revised] = await listKnowledgeNotes({ root })
+  assert.equal(revised.whenToRead, 'Deploying on v2.')
+  assert.match(await readFile(join(root, 'knowledge', revised.path), 'utf-8'), /Confirmed in the v2 release notes/)
+
+  await writeNote(root, 'foo.md', '# Foo\n\nUse the restart command on v2.\n')
+  await reindexKnowledge({ root })
+  const [legacy] = await listKnowledgeNotes({ root })
+  assert.equal(legacy.whenToRead, undefined)
+})
+
 test('add creates a note file and updates the index', async () => {
   const root = await createTempDir('skills-knowledge-')
   await writeKnowledgeIndex(root, `# Knowledge Index
@@ -137,6 +172,17 @@ test('add creates a note file and updates the index', async () => {
   )
 })
 
+test('add saves the reading situation in the note and the index', async () => {
+  const root = await createTempDir('skills-knowledge-')
+  const whenToRead = 'A restore fails with this error: duplicate key.'
+  const entry = await addKnowledgeNote({ root, slug: 'restore', whenToRead })
+  const note = await readFile(join(root, 'knowledge', entry.path), 'utf-8')
+
+  assert.match(note, /^---\nwhen_to_read: ["']A restore fails with this error: duplicate key\.["']\n---\n/)
+  assert.deepEqual(await listKnowledgeNotes({ root }), [entry])
+  assert.deepEqual(await reindexKnowledge({ root }), [entry])
+})
+
 test('add rejects path traversal slugs', async () => {
   const root = await createTempDir('skills-knowledge-')
 
@@ -166,6 +212,13 @@ test('note command rejects unknown arguments', async () => {
   await assert.rejects(
     () => runNote(['add', 'foo', '--unexpected']),
     /Unknown argument for note add: --unexpected/,
+  )
+})
+
+test('note add requires a value for --when-to-read', async () => {
+  await assert.rejects(
+    () => runNote(['add', 'foo', '--when-to-read']),
+    /--when-to-read requires a value/,
   )
 })
 

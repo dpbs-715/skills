@@ -10,6 +10,7 @@ interface AddArgs {
   summary?: string
   tags: string[]
   title?: string
+  whenToRead?: string
 }
 
 function requireNoArgs(subcommand: string, args: string[]): void {
@@ -47,6 +48,12 @@ function parseAddArgs(args: string[]): AddArgs {
       continue
     }
 
+    if (arg === '--when-to-read') {
+      parsed.whenToRead = readValue(args, index, arg)
+      index += 1
+      continue
+    }
+
     if (arg === '--tag') {
       parsed.tags.push(readValue(args, index, arg))
       index += 1
@@ -69,7 +76,8 @@ function printEntries(entries: KnowledgeIndexEntry[]): void {
     const tags = entry.tags.map(tag => `\`${tag}\``).join(' ')
     const details = [entry.summary, tags].filter(Boolean).join(' ')
     const suffix = details ? ` - ${details}` : ''
-    console.log(`${entry.slug} (${entry.path})${suffix}`)
+    const scene = entry.whenToRead ? `\n  When to read: ${entry.whenToRead}` : ''
+    console.log(`${entry.slug} (${entry.path})${suffix}${scene}`)
   }
 }
 

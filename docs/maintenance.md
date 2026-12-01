@@ -97,13 +97,18 @@ Git-ignored. A fresh checkout must run `pnpm skills note reindex` before
 ```bash
 pnpm skills note list
 pnpm skills note reindex
-pnpm skills note add command-notes/example --title "Example" --summary "Short reusable note." --tag commands
+pnpm skills note add command-notes/example --title "Example" --summary "Short reusable note." --tag commands --when-to-read "When the tool reports the example error."
 ```
 
 `note reindex` scans Markdown files under `knowledge/notes/`, skips hidden
 directories such as `.obsidian`, preserves existing summaries and tags when
 possible, and rewrites `knowledge/INDEX.md`. `note add` creates a new note and
 refuses to overwrite an existing one.
+
+Use the optional `when_to_read` YAML property at the top of a note to describe
+the error, task, or situation that warrants opening it. `note reindex` reads
+that property from the note each time and displays it under the corresponding
+entry. Run `pnpm skills link` to publish the refreshed index to the skill.
 
 ## Skill Feedback
 

@@ -1,5 +1,6 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, win32 } from 'node:path'
+import { isMap, parseDocument, stringify } from 'yaml'
 
 import { pathExists, repoRoot } from './utils.ts'
 
@@ -8,6 +9,7 @@ export interface KnowledgeIndexEntry {
   slug: string
   summary: string
   tags: string[]
+  whenToRead?: string
 }
 
 export interface AddKnowledgeNoteOptions {
@@ -16,6 +18,7 @@ export interface AddKnowledgeNoteOptions {
   summary?: string
   tags?: readonly string[]
   title?: string
+  whenToRead?: string
 }
 
 interface KnowledgeRootOptions {
@@ -27,6 +30,7 @@ const NOTES_DIR = 'notes'
 const INDEX_FILE = 'INDEX.md'
 const NOTE_EXTENSION = '.md'
 const INDEX_SEPARATOR = '\u2014'
+const INDEX_WHEN_TO_READ_PREFIX = '  - **When to read** '
 const SUMMARY_LIMIT = 160
 const DEFAULT_INDEX_PREAMBLE = '# Knowledge Index\n\n## Notes'
 
@@ -64,18 +68,24 @@ function parseSummaryAndTags(text: string): Pick<KnowledgeIndexEntry, 'summary' 
 
 export function parseKnowledgeIndex(markdown: string): KnowledgeIndexEntry[] {
   const entries: KnowledgeIndexEntry[] = []
+  const lines = markdown.split(/\r?\n/u)
 
-  for (const line of markdown.split(/\r?\n/u)) {
+  for (const [index, line] of lines.entries()) {
     const match = line.match(/^- \[([^\]]+)\]\(([^)]+)\)(?:\s+\u2014\s*(.*))?$/u)
     if (!match)
       continue
 
     const details = parseSummaryAndTags(match[3] ?? '')
+    const nextLine = lines[index + 1]
+    const whenToRead = nextLine?.startsWith(INDEX_WHEN_TO_READ_PREFIX)
+      ? nextLine.slice(INDEX_WHEN_TO_READ_PREFIX.length).trim()
+      : undefined
     entries.push({
       path: normalizeIndexPath(match[2]),
       slug: match[1],
       summary: details.summary,
       tags: details.tags,
+      ...(whenToRead && { whenToRead }),
     })
   }
 
@@ -96,7 +106,8 @@ function formatKnowledgeIndexEntry(entry: KnowledgeIndexEntry): string {
   const details = [entry.summary, ...tags].filter(Boolean).join(' ')
   const suffix = details ? ` ${INDEX_SEPARATOR} ${details}` : ''
 
-  return `- [${entry.slug}](${entry.path})${suffix}`
+  const scene = entry.whenToRead ? `\n${INDEX_WHEN_TO_READ_PREFIX}${entry.whenToRead}` : ''
+  return `- [${entry.slug}](${entry.path})${suffix}${scene}`
 }
 
 function indexPreamble(markdown: string): string {
@@ -203,8 +214,26 @@ function firstParagraphSummary(markdown: string): string {
   return `${summary.slice(0, SUMMARY_LIMIT - 3).trimEnd()}...`
 }
 
-async function noteSummary(path: string): Promise<string> {
-  return firstParagraphSummary(await readFile(path, 'utf-8'))
+function normalizeWhenToRead(value: unknown): string | undefined {
+  if (typeof value !== 'string')
+    return undefined
+  return value.trim().replace(/\s+/gu, ' ') || undefined
+}
+
+function readNoteMetadata(markdown: string): { body: string, whenToRead?: string } {
+  const lines = markdown.replace(/^\uFEFF/u, '').split(/\r?\n/u)
+  const end = lines[0].trimEnd() === '---'
+    ? lines.findIndex((line, index) => index > 0 && /^(?:---|\.\.\.)[ \t]*$/u.test(line))
+    : -1
+  if (end === -1)
+    return { body: markdown }
+
+  const document = parseDocument(lines.slice(1, end).join('\n'))
+  if (document.errors.length > 0 || (document.contents !== null && !isMap(document.contents)))
+    return { body: markdown }
+
+  const whenToRead = normalizeWhenToRead(document.get('when_to_read'))
+  return { body: lines.slice(end + 1).join('\n').trimStart(), whenToRead }
 }
 
 export async function reindexKnowledge({
@@ -217,11 +246,13 @@ export async function reindexKnowledge({
   for (const file of await listNoteFiles(notesDir(root))) {
     const path = indexPathForNote(root, file)
     const existing = existingByPath.get(path)
+    const { body, whenToRead } = readNoteMetadata(await readFile(file, 'utf-8'))
     entries.push({
       path,
       slug: slugFromIndexPath(path),
-      summary: existing?.summary ?? await noteSummary(file),
+      summary: existing?.summary ?? firstParagraphSummary(body),
       tags: existing?.tags ?? [],
+      ...(whenToRead && { whenToRead }),
     })
   }
 
@@ -255,9 +286,10 @@ function titleFromSlug(slug: string): string {
     .join(' ')
 }
 
-function noteMarkdown(title: string, summary: string): string {
+function noteMarkdown(title: string, summary: string, whenToRead?: string): string {
+  const frontmatter = whenToRead ? `---\n${stringify({ when_to_read: whenToRead }, { lineWidth: 0 })}---\n\n` : ''
   const body = summary.trim()
-  return body ? `# ${title}\n\n${body}\n` : `# ${title}\n`
+  return body ? `${frontmatter}# ${title}\n\n${body}\n` : `${frontmatter}# ${title}\n`
 }
 
 export async function addKnowledgeNote({
@@ -266,6 +298,7 @@ export async function addKnowledgeNote({
   summary = '',
   tags = [],
   title = titleFromSlug(assertSafeSlug(slug)),
+  whenToRead,
 }: AddKnowledgeNoteOptions): Promise<KnowledgeIndexEntry> {
   const safeSlug = assertSafeSlug(slug)
   const rootNotesDir = notesDir(root)
@@ -281,13 +314,15 @@ export async function addKnowledgeNote({
     throw new Error(`Note already exists: ${path}`)
 
   await mkdir(dirname(notePath), { recursive: true })
-  await writeFile(notePath, noteMarkdown(title, summary), { flag: 'wx' })
+  const normalizedWhenToRead = normalizeWhenToRead(whenToRead)
+  await writeFile(notePath, noteMarkdown(title, summary, normalizedWhenToRead), { flag: 'wx' })
 
   const entry: KnowledgeIndexEntry = {
     path,
     slug: safeSlug,
     summary,
     tags: [...tags],
+    ...(normalizedWhenToRead && { whenToRead: normalizedWhenToRead }),
   }
   const existingEntries = (await listKnowledgeNotes({ root })).filter(existing => existing.path !== entry.path)
   await writeKnowledgeIndex(root, [...existingEntries, entry])

@@ -101,10 +101,10 @@ export const localSkillSources = [
         title: 'Engineering Rules',
     },
     {
-        description: 'Use when the user asks about saved personal notes, remembered judgments, reusable context, command notes, prior knowledge, or whether something has been recorded before.',
+        description: 'Use to find reusable personal notes and prior decisions, including before troubleshooting a familiar error, working on a documented project, or reusing a past design. Also use when a confirmed correction may affect an existing note.',
         instructions: [
-            'Use it as a lightweight index for reusable personal notes and command notes.',
-            'Only open the specific note needed for the current request. Do not load every note unless the user explicitly asks for a full inventory.',
+            'Check the index before acting on a relevant task. Match the error, project name, or situation against the note summaries, tags, and When to read lines. Open only matching notes and verify their scope in the body. If none apply, continue with the current investigation.',
+            'When the user gives a clear, reusable correction or verification disproves an existing technical conclusion, find the existing note and update its current guidance, scope, and evidence. Update when_to_read if the applicable situation changes and correct the index summary if it still states the old conclusion. Refresh the index and skill with pnpm skills note reindex and pnpm skills link.',
         ],
         kind: 'document',
         name: Skill.PersonalKnowledge,
