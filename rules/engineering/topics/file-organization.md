@@ -50,6 +50,19 @@ Very large feature files should be split by sub-feature, flow, or responsibility
 - Colocate tests with the code they cover.
 - Keep the layout reorganizable: a unit must not depend on its own depth or path in the tree.
 
+## Shared UI Component Collections
+
+- Before introducing or expanding a shared UI component collection, confirm
+  its directory layout and how callers will import components. Revisit the
+  layout when a single-component pilot grows into a collection, even if every
+  file is small.
+- Follow the repository's existing convention. If there is none, give each
+  independently reusable component its own named directory, with its private
+  styles, tests, and helpers alongside it. Move code or styles to the
+  collection level only when multiple components share them.
+- Leave one-off and feature-private components under their existing conventions.
+  Do not reorganize unrelated code to adopt this default.
+
 ## Import Paths
 
 - Follow the language's import conventions and the conventions of the package being edited. Short relative references work well for neighboring modules that move together. Across packages, use the owning package's public entry points.
