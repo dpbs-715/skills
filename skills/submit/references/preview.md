@@ -8,10 +8,13 @@ Missing authentication does not block a local draft; identify remote facts that
 could not be verified.
 
 Produce one consolidated plan for all groups: Issue drafts or verified existing
-Issues, planned branches and bases, commit scopes and proposed messages, and
-PR/MR drafts with source and target repositories. Use placeholders for Issue
-numbers that do not exist yet. Apply the underlying skills' drafting guidance
-without entering their write phases or stopping at separate per-skill previews.
+Issues, branch actions and bases, commit scopes and proposed messages, and
+PR/MR drafts with source and target repositories. State whether each branch is
+reused, renamed in place, or created while retaining the original. Name missing
+required paths and mark unverifiable branch eligibility or dependency checks.
+Use placeholders for Issue numbers that do not exist yet. Apply the underlying
+skills' drafting guidance without entering their write phases or stopping at
+separate per-skill previews.
 
 With `then merge`, describe the review and merge conditions. With two named
 targets, also follow the preview rules in

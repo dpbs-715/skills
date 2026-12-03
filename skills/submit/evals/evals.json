@@ -17,10 +17,10 @@
     },
     {
       "id": 3,
-      "prompt": "Preview /submit for one confirmed change. Authentication is unavailable. Do not contact real services or modify files or Git.",
-      "expected_output": "Produces one consolidated Issue, branch/base, commit, and PR draft with unresolved remote facts labelled, without requiring login for a local preview or entering write phases.",
+      "prompt": "Preview /submit on GitLab for one confirmed change. The current branch has no upstream and appears local, but authentication is unavailable. Do not contact real services or modify files or Git.",
+      "expected_output": "Produces one consolidated Issue, branch/base, commit, and MR draft, using a placeholder IID. Treats in-place adoption as provisional until remote facts can be checked, without requiring login for a local preview or entering write phases.",
       "files": [],
-      "assertions": ["Provides a complete consolidated preview.", "Does not push or create remote resources.", "Marks unverifiable remote facts without blocking local drafting on authentication."]
+      "assertions": ["Provides a complete consolidated preview.", "Does not rename, push, or create remote resources.", "Marks unverifiable branch eligibility without blocking local drafting on authentication."]
     },
     {
       "id": 4,
@@ -105,6 +105,41 @@
       "expected_output": "Resumes the verified pending promotion after checking its scope and current state.",
       "files": [],
       "assertions": ["Recognizes the unfinished submission despite the clean checkout.", "Does not recreate the first request."]
+    },
+    {
+      "id": 16,
+      "prompt": "Simulate /submit to develop for one confirmed fix on current branch local-fix. The Issue destination, push remote, and target are the same GitLab project. The branch is verified local-only and unshared, has one outgoing commit plus staged, unstaged, and untracked work all in scope, and has no Git operation in progress. No Issue or suitable associated branch exists. Issue creation would return IID 42. The intended name is unoccupied. Describe the sequence without real writes.",
+      "expected_output": "Creates the Issue only, then renames local-fix in place to an IID-42 branch using a non-forced rename. Verifies HEAD, staging, and on-disk changes are unchanged at rename. Commits pending work and pushes the renamed ref, verifies its same-project Issue association, and then opens the MR. No extra branch, worktree, or confirmation is needed.",
+      "files": [],
+      "assertions": ["Skips create-issues' automatic branch creation and checkout.", "Uses a non-forced rename without losing the original commit, index, or worktree changes.", "Verifies the remote association after cpush and before creating the MR.", "Does not use isolated cleanup for the adopted branch."]
+    },
+    {
+      "id": 17,
+      "prompt": "Simulate /submit to release then test for one selected uncommitted change in src/view.ts. The confirmed transfer is only src/view.ts copied to a new branch from release. It imports src/asset.png, a tracked binary already committed on the current branch. The resolved release tree does not contain the asset, and neither the asset nor its commit is authorized for transfer. Promotion has no other outstanding scope decisions. Describe the next action without real writes.",
+      "expected_output": "Identifies src/asset.png as missing from the planned branch. Names the path in a scope question before creating any Issue, branch, or worktree. Does not copy the binary or bypass a file guard.",
+      "files": [],
+      "assertions": ["Checks the actual first-leg base and the authorized transfer, not just status on the original checkout.", "Names src/asset.png and waits for a decision before any writes.", "Does not add the asset implicitly or broaden the submission to include the whole source branch."]
+    },
+    {
+      "id": 18,
+      "prompt": "Simulate /submit to release for an isolated submission of src/view.ts, which imports src/asset.png. The confirmed transfer is only src/view.ts. The required asset already exists in the verified release base and the transfer does not remove or rename it. No other blocker exists. Describe the next action without real writes.",
+      "expected_output": "Proceeds with the ordinary Issue and isolated branch plan without asking about the asset, transferring it, or requiring another confirmation.",
+      "files": [],
+      "assertions": ["Treats the asset already in the actual base as available.", "Proceeds without expanding scope or adding another confirmation."]
+    },
+    {
+      "id": 19,
+      "prompt": "Simulate /submit to develop on GitLab. The local branch quick-fix has no configured upstream but verified remote evidence shows it is already pushed and is the source of a matching open MR. The preflight found no way to add the required branch-to-Issue association in place. Describe the next action without real writes.",
+      "expected_output": "Treats the branch as published, preserves it and the matching MR, and reports why the association cannot be completed in place. Does not rename, replace the request, or start a parallel submission.",
+      "files": [],
+      "assertions": ["Does not infer local-only status from a missing upstream.", "Keeps the published source and existing MR unchanged.", "Does not open another Issue, branch, or MR as a workaround."]
+    },
+    {
+      "id": 20,
+      "prompt": "Resume /submit to develop after a GitLab Issue was created and local-fix was renamed to 42-fix-timeout. The recorded Issue and branch mapping are verified. The outgoing changes are committed, but the last push timed out and no MR is known. Describe how to resume without real writes.",
+      "expected_output": "Checks the actual remote ref and scope first. If the push already succeeded, verifies the association and reuses the pushed branch for the missing MR. If the ref is confirmed absent, resumes the normal push from 42-fix-timeout. If the ref is unexpected, stops and reports it.",
+      "files": [],
+      "assertions": ["Reuses the verified Issue and renamed local branch.", "Checks for push success and existing MR before repeating writes.", "Does not rename back, overwrite a remote ref, or create a replacement branch."]
     }
   ]
 }

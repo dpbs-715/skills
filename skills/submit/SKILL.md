@@ -60,12 +60,13 @@ operand `merge` before interpreting the operand as a branch:
   worktree cleanup rules. To name a literal second branch called `merge`, use
   `then refs/heads/merge` and resolve that exact branch as the final target.
 
-Invocation authorizes Issue and branch creation, committing, normal pushes,
-PR/MR creation, and the scoped local cleanup in step 5 after scope is settled.
-Proceed by default without per-phase confirmation. Honor requests to keep the
-original changes; they skip step 5. Only an explicit request to preview, show
-the plan first, or avoid submission limits the work to inspection and drafting,
-with no Git or remote mutations; then read
+Once scope is settled, invocation authorizes Issue and branch creation, the
+eligible local branch rename below, committing, normal pushes, PR/MR creation,
+and the scoped cleanup in step 5. Proceed without per-phase confirmation. Do not
+rename if the user asks to keep the original branch, checkout, or changes.
+Requests to keep the checkout unchanged or keep its changes also skip step 5.
+An explicit request to preview, show the plan first, or avoid submission limits
+the work to inspection and drafting, with no Git or remote mutations; then read
 [the preview workflow](references/preview.md) and follow it instead of writing.
 Do not implement new features or rewrite published history.
 
@@ -74,7 +75,9 @@ Do not implement new features or rewrite published history.
 Inspect repository guidance, status, staged and unstaged diffs, relevant untracked
 files, and current-branch commits relative to the target. Distinguish already
 committed work from new changes. Identify existing Issue/branch/PR associations
-from verified repository evidence or user-provided links.
+from verified repository evidence or user-provided links. For a GitLab host,
+read [the GitLab host checks](references/gitlab.md) before making API reads,
+including in previews.
 
 When that finds verified Issues, branches, or PRs/MRs from an earlier
 submission of these changes (a repeat invocation, a continuation, or a prior
@@ -86,33 +89,49 @@ return verified existing results when applicable or say there is nothing to
 submit. Stop before comparing promotion scope or asking about grouping. A clean
 checkout with a verified unfinished submission can still resume.
 
+Map candidate groups to their files, hunks, and commits. Use step 2 to plan
+whether to reuse, adopt, or transfer each group. For a new branch, use the
+resolved PR/MR target as the base unless repository evidence or an approved
+dependency plan requires a different base. Account for source-only commits;
+do not assume they will be present when starting from the target.
+
+Check direct repository-local dependencies identified in the proposed changes,
+even for a single group. Use the tree the submission will start from (the
+verified branch tip for reuse or adoption, the actual base for a new branch)
+plus only the planned transfer or pending changes. Inspect the relevant paths
+read-only, for example with `git ls-tree` on the source and starting trees;
+account for planned additions, deletions, and renames. A tracked asset in the
+original checkout is not automatically in an isolated submission. Do not scan
+the whole repo, copy an out-of-scope path, or bypass file guards to check it.
+
 Ask about outstanding scope decisions in a single message before any writes:
 
 - If independent features or fixes need grouping, describe them and ask
   whether to combine them in one Issue, branch, and PR/MR, submit each
   separately, or use a custom grouping. Multiple files, tests, and documentation
   for the same feature do not by themselves require a grouping question.
+- Name any shared changes that prevent a clean split and any missing dependency
+  paths. Ask for the needed scope or base decision, or to leave the dependent
+  work out. Never silently include another group's work or an unapproved file.
 - Include any scope question required by the two-stage merge workflow.
 
-Use decisions the user has already given. When no decision is needed,
-continue directly. Otherwise wait for the outstanding answers before writing.
-
-Map each confirmed group to its files, hunks, and commits. Detect shared changes
-or dependencies before promising independent PRs. If those prevent a clean
-split, explain the concrete overlap and ask for a revised grouping or explicit
-dependent-branch plan. Do not silently include another group's work.
+Use decisions the user has already given. Continue directly when none are
+needed. Otherwise wait for the outstanding answers before writing.
 
 Before the first write, complete one shared preflight for all confirmed groups:
 
 - Verify the underlying skill files, including commit and push, are readable.
 - Check Git, the selected platform CLI, and authentication for the resolved host.
-  For a GitLab host, read [the GitLab host checks](references/gitlab.md)
-  before its API reads, including in previews.
-- Resolve the Issue destination, source/push repository, target repository and
-  branch, and each group's branch base and transfer plan using the underlying skills.
-- Inspect whether each group can reach its branch without losing work or mixing
-  scopes. Stop on known conflicts and clarify material ambiguity before creating
-  resources; do not repair conflicts as part of preflight.
+- Confirm the Issue destination, source/push repository, target repository and
+  branch, and each group's exact branch base and transfer plan using the
+  underlying skills.
+- Confirm the dependency check still holds for each settled plan. Reuse prior
+  checks when their inputs are unchanged. If a required path is missing or
+  cannot be verified, resolve that blocker before creating any Issue, branch,
+  or worktree.
+- Verify each group can reach its branch without losing work or mixing scopes.
+  Stop on known conflicts or material ambiguity before creating resources;
+  do not repair conflicts as part of preflight.
 - For groups submitted from an isolated worktree, record the original checkout,
   branch and HEAD, and the exact index entries and on-disk contents, modes, or
   absence of the paths being transferred. Record which local changes each group
@@ -125,57 +144,56 @@ revisions, approvals, checks, and discussions.
 
 ## 2. Create or reuse each Issue and associated branch
 
-Process confirmed groups sequentially. Resolve Issue and branch reuse separately:
+Process confirmed groups sequentially using their preflight plans. Resolve the
+Issue separately: reuse an explicitly supplied or verified associated Issue
+covering the group. If none exists, use create-issues to create it from the
+actual group's problem, scope, and acceptance criteria.
 
-- Reuse an explicitly supplied or verified associated Issue covering the group;
-  create an Issue only when one is missing.
-- Reuse a suitable verified associated branch. If the Issue exists but its branch
-  does not, follow only create-issues' associated-branch workflow using that Issue;
-  do not create another Issue.
-- If a suitable branch already exists but its Issue is missing, create the Issue
-  and associate that branch using the platform's supported mechanism instead of
-  unconditionally creating another branch. Check that this association is supported
-  during preflight; if it is not, plan a new associated branch and transfer the group.
-  Verify the association before proceeding.
+1. Prefer a suitable verified associated branch or the source of a matching
+   open PR/MR. If a suitable existing branch lacks an association, use the
+   platform's supported in-place association when verified in preflight. Do not
+   rename published branches or replace an existing PR/MR to force a link. If
+   an existing matching request cannot be used safely, stop before writing and
+   explain the blocker instead of submitting the same work again.
+2. Otherwise adopt the current branch only when the [same-project GitLab
+   conditions](references/gitlab.md#adopt-the-current-local-branch) are met.
+   Do not apply this rename to GitHub or forks.
+3. Otherwise use create-issues' associated-branch workflow for the resolved
+   Issue and transfer only the confirmed group. Keep the original branch. Use
+   an isolated worktree when needed to separate scopes or keep the original
+   checkout or changes in place. Verify the resulting diff before committing.
 
-A search hit or an existing branch name alone is not an established association.
-Follow create-issues for duplicate ambiguity; ask only when suitability or the
-association cannot be resolved from evidence.
+When reusing or adopting a branch, skip create-issues' automatic branch creation
+and checkout. When the Issue already exists and a new branch is needed, run
+only its branch workflow. A search hit or branch name alone does not establish
+an association; follow create-issues' duplicate checks.
 
-For a new Issue, derive its problem, scope, and acceptance criteria from the
-actual group, then follow create-issues. Resolve the branch base and how the
-group's changes will reach it before creating the Issue. Use the resolved PR/MR
-target as the base unless repository evidence or an approved dependency plan
-requires a different base. Do not lose existing source-only commits by branching
-from the target and forgetting to transfer them.
-
-The confirmed submission scope authorizes carrying that group's changes to its
-associated branch when conflict-free; do not ask again merely because the work
-is uncommitted. This specializes create-issues' standalone dirty-worktree prompt.
-Its batch no-checkout default does not apply to sequential submission of confirmed
-groups. Preserve the original work through publication. Use isolated worktrees
-when needed to apply only the group's patches or commits; verify the resulting
-diff before committing. Do not stash, discard, reset, overwrite, or force-push
-user work. Stop on conflicts or an ambiguous transfer instead of repairing
-history or broadening the group without authorization.
+Do not ask again merely because confirmed changes are uncommitted. This
+specializes create-issues' standalone dirty-worktree prompt and batch
+no-checkout default. Preserve the original work through publication. Do not
+stash, discard, reset, overwrite, or force-push user work. Stop on conflicts or
+ambiguous transfers instead of repairing history or broadening the group.
 
 ## 3. Commit and push on the Issue branch
 
-Verify the branch is associated with this group's Issue and that its diff and
-outgoing commits contain only the confirmed scope. Run cpush on that branch,
-passing the selected language and group scope. Never run an initial cpush on
-the PR/MR target branch. Already committed changes do not need another commit.
+Verify the branch association and confirm its diff and outgoing commits contain
+only the confirmed scope. For an adopted GitLab branch, validate the planned
+association before committing and verify it on the server after the first push.
+Run cpush on the planned branch with the resolved push destination, selected
+language, and group scope. Never run an initial cpush on the PR/MR target branch.
+Already committed changes do not need another commit.
 
 Follow commit's verification rules and repository-required checks. Do not run
 tests merely because this wrapper was invoked or claim unperformed checks.
 
 ## 4. Create the linked PR/MR
 
-Run create-pr with the explicit associated source branch, resolved target,
-Issue reference, and selected language. Its push phase should recognize the
-already synchronized branch. In ordinary submission and `then merge`, use a closing Issue
-reference only when the PR/MR completes the Issue. Use a non-closing reference
-for partial work and for every request in the two-stage merge workflow.
+Once the remote source and its Issue association are verified, run create-pr
+with the explicit source branch, resolved target, Issue reference, and selected
+language. Its push phase should recognize the already synchronized branch. In
+ordinary submission and `then merge`, use a closing Issue reference only when
+the PR/MR completes the Issue. Use a non-closing reference for partial work and
+for every request in the two-stage merge workflow.
 
 Reuse a matching open PR/MR instead of creating a duplicate. Do not change its
 title, body, or target without authorization. Attach created PRs to the current
@@ -183,9 +201,9 @@ task when the environment provides that capability.
 
 ## 5. Clean up verified local duplicates
 
-Run this step only when groups were submitted from an isolated worktree and the
-user did not ask to keep the original changes. After every group has a pushed
-source branch and a verified PR/MR, read
+Run this step only for groups submitted from an isolated worktree. Skip it if the
+user asked to keep the original checkout unchanged or keep its changes. After
+every group has a pushed source branch and a verified PR/MR, read
 [the local cleanup rules](references/cleanup.md) and follow them before
 reporting completion, with no extra confirmation or wait for merge. They back
 up the original checkout's affected paths before cleaning only verified
@@ -205,9 +223,10 @@ For two named targets, continue with the two-stage guide after step 5.
 Verified previous requests can resume the remaining stages with a clean checkout.
 
 Report each group's Issue URL, branch and target, commit identifiers, PR/MR URL,
-and actual verification result. Distinguish created resources from reused ones.
-If isolated worktrees were used, report their paths, the step 5 backup path,
-the original file paths cleaned, and any retained duplicates and the reason.
+and actual verification result. Distinguish created resources from reused ones
+and report both names for any in-place rename. If isolated worktrees were used,
+report their paths, the step 5 backup path, the original file paths cleaned, and
+any retained duplicates and the reason.
 
 On failure, stop subsequent groups and identify completed steps and the blocked
 step. Preserve created resources. On continuation, inspect current state and
