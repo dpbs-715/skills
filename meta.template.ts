@@ -11,8 +11,9 @@ export const Skill = {
     TypesafeAi: 'typesafe-ai',
     BeforeYouBuild: 'before-you-build',
     VisualDesignFoundations: 'visual-design-foundations',
-    FrontendDesign: 'frontend-design',
     Impeccable: 'impeccable',
+    Prototype: 'prototype',
+    DesignTasteFrontend: 'design-taste-frontend',
     ScenesGatheredZine: 'scenes-gathered-zine-v1-3',
     SceneDistillationZine: 'scene-distillation-zine-v1-3',
     ThreejsFundamentals: 'threejs-fundamentals',
@@ -71,9 +72,6 @@ export const localSkillSources = [
     { kind: 'directory', name: Skill.ApifoxInit, path: 'skills/apifox-init' },
     { kind: 'directory', name: Skill.TeamWorkflow, path: 'skills/team-workflow' },
     { kind: 'directory', name: Skill.BeforeYouBuild, path: 'skills/before-you-build' },
-    { kind: 'directory', name: Skill.VisualDesignFoundations, path: 'vendor/ui-designer-skills/visual-design-foundations' },
-    { kind: 'directory', name: Skill.FrontendDesign, path: 'vendor/ui-designer-skills/frontend-design' },
-    { kind: 'directory', name: Skill.Impeccable, path: 'vendor/ui-designer-skills/impeccable' },
     { kind: 'directory', name: Skill.CreatePageDesc, path: 'skills/create-page-desc' },
     { kind: 'directory', name: Skill.CreateIssues, path: 'skills/create-issues' },
     { kind: 'directory', name: Skill.CreatePr, path: 'skills/create-pr' },
@@ -176,6 +174,32 @@ export const vendors: Record<string, VendorSkillMeta> = {
             'gsap-react': Skill.GsapReact,
         },
     },
+    'wshobson-agents': {
+        source: 'https://github.com/wshobson/agents.git',
+        skillsDir: 'plugins/ui-design/skills',
+        skills: {
+            'visual-design-foundations': Skill.VisualDesignFoundations,
+        },
+    },
+    'impeccable': {
+        source: 'https://github.com/pbakaus/impeccable.git',
+        skillsDir: '.agents/skills',
+        skills: {
+            'impeccable': Skill.Impeccable,
+        },
+    },
+    'emilkowalski-skills': {
+        source: 'https://github.com/emilkowalski/skills.git',
+        skills: {
+            'prototype': Skill.Prototype,
+        },
+    },
+    'taste-skill': {
+        source: 'https://github.com/Leonxlnx/taste-skill.git',
+        skills: {
+            'taste-skill': Skill.DesignTasteFrontend,
+        },
+    },
 }
 
 const vendoredSkillNames = Object.values(vendors).flatMap(vendor => Object.values(vendor.skills))
@@ -183,8 +207,9 @@ const vendoredSkillNames = Object.values(vendors).flatMap(vendor => Object.value
 export const agentOnlySkills = [
     Skill.BeforeYouBuild,
     Skill.VisualDesignFoundations,
-    Skill.FrontendDesign,
     Skill.Impeccable,
+    Skill.Prototype,
+    Skill.DesignTasteFrontend,
     Skill.ScenesGatheredZine,
     Skill.SceneDistillationZine,
     Skill.ThreejsFundamentals,

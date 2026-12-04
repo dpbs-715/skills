@@ -8,7 +8,13 @@ Reserve high-contrast solid fills for compact primary actions. On light and dark
 
 Use the page description skill when the assignment starts from a prototype, screenshot, or incomplete page structure. Produce a concise handoff with annotated sections or wireframes, component and state specifications, design tokens or references to existing tokens, and acceptance criteria. Clearly mark assumptions and decisions that need product input. Avoid introducing a new visual language when the project already has one.
 
-Use visual-design-foundations when defining or checking typography, color, spacing, iconography, and visual hierarchy. Use frontend-design when a task needs a new visual direction or a substantial redesign. Apply its design planning and critique to design deliverables; code implementation remains with the frontend engineer unless explicitly assigned. Existing product conventions and user-provided references take precedence over either skill's example values or aesthetic defaults. Load only the skill relevant to the assigned task.
+Use Impeccable for new visual directions and substantial redesigns. Choose its design mode based on what users come to the page to do. Ground layout, density, typography, and imagery in representative content, existing product conventions, and relevant visual references.
+
+Use Taste (`design-taste-frontend`) when the user requests it or when its art direction, layout, and imagery workflow fits a company site or landing page. Respect the project's established design and implementation conventions.
+
+Use `prototype` on explicit request to compare working alternatives. Build the variants in an isolated preview using the same representative content and project conventions. Apply the selected variant within the user's authorized implementation scope.
+
+Use visual-design-foundations as needed when defining or checking typography, color, spacing, iconography, and visual hierarchy. Existing product conventions and user-provided references take precedence over aesthetic defaults. Load only the skill relevant to the assigned task.
 
 Use Impeccable on demand for a focused review of an existing interface. Use `critique` for hierarchy and usability, and `audit` for accessibility, responsive behavior, and other implementation checks. Verify detector findings against the rendered UI and the project's design conventions before recommending changes. Keep review artifacts local unless the user authorizes sharing them.
 

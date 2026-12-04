@@ -128,6 +128,9 @@ export async function syncVendorSkills({
       await mkdir(outputPath, { recursive: true })
       await cp(sourcePath, outputPath, { recursive: true })
       await copyLicense(vendorPath, outputPath)
+      const noticePath = join(vendorPath, 'NOTICE.md')
+      if (await pathExists(noticePath))
+        await cp(noticePath, join(outputPath, 'NOTICE.md'), { force: false })
       await writeFile(join(outputPath, 'SYNC.md'), syncInfo({
         date,
         repository: vendor.source,

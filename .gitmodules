@@ -10,3 +10,15 @@
 [submodule "vendor/typesafe-ai-skills"]
 	path = vendor/typesafe-ai-skills
 	url = https://github.com/typesafe-ai/skills.git
+[submodule "vendor/wshobson-agents"]
+	path = vendor/wshobson-agents
+	url = https://github.com/wshobson/agents.git
+[submodule "vendor/impeccable"]
+	path = vendor/impeccable
+	url = https://github.com/pbakaus/impeccable.git
+[submodule "vendor/emilkowalski-skills"]
+	path = vendor/emilkowalski-skills
+	url = https://github.com/emilkowalski/skills.git
+[submodule "vendor/taste-skill"]
+	path = vendor/taste-skill
+	url = https://github.com/Leonxlnx/taste-skill.git

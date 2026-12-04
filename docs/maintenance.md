@@ -61,12 +61,13 @@ edit synced skill directories by hand; update the vendor submodule and re-run
 `pnpm skills sync`. `pnpm skills check` fetches submodules and reports upstream
 updates.
 
-The [UI designer skills](../vendor/ui-designer-skills/README.md) are committed
-snapshots rather than submodules. This keeps installs from cloning three full
-repositories for three skill packages. `pnpm skills link` renders them from
-`localSkillSources`; `pnpm skills sync` does not update them. When refreshing a
-snapshot, keep its upstream revision, license and notices, and any local fixes
-recorded in the sources README.
+The UI designer's vendored skills use the same sync workflow. Impeccable uses
+the generated `.agents/skills/impeccable` package from its upstream repository.
+Taste uses the upstream `skills/taste-skill` directory, synced as
+`design-taste-frontend`. The sync copies the selected packages with their assets,
+along with the upstream license and `NOTICE.md` when present. Impeccable's launcher
+fetches its pinned engine on first use. Taste's browser checks require Node.js 22
+or later and a Chromium-based browser.
 
 ## Status, Validation, and Cleanup
 

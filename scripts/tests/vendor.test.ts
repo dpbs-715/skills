@@ -25,6 +25,7 @@ test('syncs configured vendor skills into the generated directory', async () => 
   const root = await createTempDir('skills-repo-')
   await createVendorSkill(root, 'gsap', 'gsap-core')
   await writeFile(join(root, 'vendor', 'gsap', 'LICENSE'), 'MIT\n')
+  await writeFile(join(root, 'vendor', 'gsap', 'NOTICE.md'), 'Upstream attribution\n')
 
   const vendors: Record<string, VendorSkillMeta> = {
     gsap: {
@@ -51,6 +52,7 @@ test('syncs configured vendor skills into the generated directory', async () => 
   assert.match(await readFile(join(root, 'generated', 'gsap-core', 'SKILL.md'), 'utf-8'), /name: gsap-core/)
   assert.equal(await readFile(join(root, 'generated', 'gsap-core', 'notes.md'), 'utf-8'), '# gsap-core\n')
   assert.equal(await readFile(join(root, 'generated', 'gsap-core', 'LICENSE.md'), 'utf-8'), 'MIT\n')
+  assert.equal(await readFile(join(root, 'generated', 'gsap-core', 'NOTICE.md'), 'utf-8'), 'Upstream attribution\n')
   assert.equal(await readFile(join(root, 'generated', 'gsap-core', 'SYNC.md'), 'utf-8'), `# Sync Info
 
 - **Source:** \`vendor/gsap/skills/gsap-core\`

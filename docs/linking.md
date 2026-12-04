@@ -166,10 +166,7 @@ task-triggered by design.
   are not merged and can both appear in skill selectors, so link a skill into
   only one Codex-scanned user location when possible.
 - **Foreign installations:** the linker preserves symlinks it does not own and
-  does not manage another tool's installation settings. `frontend-design` is
-  maintained here as a UI-designer-only bundle; disable an independently
-  installed global copy in its owning manager (for example, CC Switch) instead
-  of overwriting it during `link`.
+  leaves installation settings to the manager that owns them, such as CC Switch.
 
 ## Unlinking
 
