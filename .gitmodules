@@ -19,3 +19,6 @@
 [submodule "vendor/vane-gpt-image-skills"]
 	path = vendor/vane-gpt-image-skills
 	url = https://github.com/VaneAi888/vane-gpt-image-skills.git
+[submodule "vendor/taste-skill"]
+	path = vendor/taste-skill
+	url = https://github.com/Leonxlnx/taste-skill.git

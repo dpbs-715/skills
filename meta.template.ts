@@ -11,6 +11,7 @@ export const Skill = {
     TypesafeAi: 'typesafe-ai',
     BeforeYouBuild: 'before-you-build',
     Impeccable: 'impeccable',
+    DesignTasteFrontend: 'design-taste-frontend',
     Prototype: 'prototype',
     ScenesGatheredZine: 'scenes-gathered-zine-v1-3',
     SceneDistillationZine: 'scene-distillation-zine-v1-3',
@@ -206,6 +207,12 @@ export const vendors: Record<string, VendorSkillMeta> = {
             'prototype': Skill.Prototype,
         },
     },
+    'taste-skill': {
+        source: 'https://github.com/Leonxlnx/taste-skill.git',
+        skills: {
+            'taste-skill': Skill.DesignTasteFrontend,
+        },
+    },
 }
 
 const vendoredSkillNames = Object.values(vendors).flatMap(vendor => Object.values(vendor.skills))
@@ -213,6 +220,7 @@ const vendoredSkillNames = Object.values(vendors).flatMap(vendor => Object.value
 export const agentOnlySkills = [
     Skill.BeforeYouBuild,
     Skill.Impeccable,
+    Skill.DesignTasteFrontend,
     Skill.Prototype,
     Skill.ScenesGatheredZine,
     Skill.SceneDistillationZine,

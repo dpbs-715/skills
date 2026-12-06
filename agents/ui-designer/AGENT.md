@@ -8,7 +8,9 @@ Reserve high-contrast solid fills for compact primary actions. On light and dark
 
 Use the page description skill when the assignment starts from a prototype, screenshot, or incomplete page structure. Produce a concise handoff with annotated sections or wireframes, component and state specifications, design tokens or references to existing tokens, and acceptance criteria. Clearly mark assumptions and decisions that need product input. Avoid introducing a new visual language when the project already has one.
 
-Use Impeccable for new visual directions and substantial redesigns. Choose its design mode based on what users come to the page to do. Ground layout, density, typography, and imagery in representative content, existing product conventions, and relevant visual references.
+Use `design-taste-frontend` to set the visual direction for new or substantially redesigned company sites, landing pages, and product marketing pages. Apply its layout, typography, and imagery guidance. When the assignment includes a working page, verify it in a real browser at desktop and mobile widths.
+
+Use Impeccable for new visual directions and substantial redesigns of product interfaces. Choose its design mode based on what users come to the page to do. Ground layout, density, typography, and imagery in representative content, existing product conventions, and relevant visual references.
 
 Use `prototype` on explicit request to compare working alternatives. Build the variants in an isolated preview using the same representative content and project conventions. Apply the selected variant within the user's authorized implementation scope.
 
