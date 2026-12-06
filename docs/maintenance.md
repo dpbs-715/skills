@@ -62,7 +62,13 @@ edit synced skill directories by hand; update the vendor submodule and re-run
 updates.
 
 The sync copies selected packages with their assets, along with the upstream
-license and `NOTICE.md` when present. Impeccable uses the generated
+license and `NOTICE.md` when present. For a skill at the repository root,
+set `skillsDir` to `.`, map `.` to the skill name, and list its top-level
+package entries in `rootSkillFiles`, including `SKILL.md`. Map sibling skills
+by their repository-relative paths. The Vane sticker skill uses the package
+entries listed in its upstream installer.
+
+Impeccable uses the generated
 `.agents/skills/impeccable` package from its upstream repository. Its launcher
 fetches the pinned engine on first use.
 

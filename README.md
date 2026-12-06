@@ -79,7 +79,7 @@ those rules through managed instructions. See [Rendering and linking](docs/linki
 | [Product manager](agents/product-manager/AGENT.md) | Clarify needs, scope, and acceptance criteria. | [before-you-build](skills/before-you-build/SKILL.md) |
 | [UI designer](agents/ui-designer/AGENT.md) | Design hierarchy, layouts, component states, responsive behavior, and handoff. | `impeccable`, `prototype` |
 | [Frontend engineer](agents/frontend-engineer/AGENT.md) | Implement and review frontend components and interactions. | — |
-| [Visual artist](agents/visual-artist/AGENT.md) | Create visual artwork and poster concepts. | `scenes-gathered-zine-v1-3`, `scene-distillation-zine-v1-3` |
+| [Visual artist](agents/visual-artist/AGENT.md) | Create zines, posters, covers, social image sets, portraits, and GIF stickers. | `scenes-gathered-zine-v1-3`, `scene-distillation-zine-v1-3`, [seven Vane image skills](https://github.com/VaneAi888/vane-gpt-image-skills) |
 | [Three.js engineer](agents/threejs-engineer/AGENT.md) | Build and verify Three.js scenes, animation, and interaction. | `threejs-fundamentals`, `threejs-interaction`, `threejs-animation` |
 | [Motion engineer](agents/motion-engineer/AGENT.md) | Implement GSAP motion, timelines, scrolling, and framework integration. | `gsap-core`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-frameworks`, `gsap-react` |
 

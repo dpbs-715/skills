@@ -20,6 +20,8 @@ export interface VendorSkillMeta {
   source: string
   skillsDir?: string
   skills: Record<string, string>
+  /** Top-level files and directories to copy for a skill at the repository root. */
+  rootSkillFiles?: readonly string[]
 }
 
 export interface DirectoryLinkTarget {

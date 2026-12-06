@@ -16,3 +16,6 @@
 [submodule "vendor/emilkowalski-skills"]
 	path = vendor/emilkowalski-skills
 	url = https://github.com/emilkowalski/skills.git
+[submodule "vendor/vane-gpt-image-skills"]
+	path = vendor/vane-gpt-image-skills
+	url = https://github.com/VaneAi888/vane-gpt-image-skills.git

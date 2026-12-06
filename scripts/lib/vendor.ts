@@ -1,9 +1,9 @@
 import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { basename, join, posix, relative } from 'node:path'
 
 import { vendors as defaultVendors } from './config.ts'
 import type { VendorSkillMeta } from './metaTypes.ts'
-import { GENERATED_SKILLS_DIR } from './skillRendering.ts'
+import { GENERATED_SKILLS_DIR, SKILL_FILE } from './skillRendering.ts'
 import { execFileText, pathExists, repoRoot } from './utils.ts'
 
 export type { VendorSkillMeta }
@@ -88,6 +88,16 @@ function assertUniqueOutputSkills(vendors: Record<string, VendorSkillMeta>): voi
   }
 }
 
+function rootSkillFiles(vendorPath: string, sourcePath: string, vendor: VendorSkillMeta): readonly string[] | undefined {
+  if (relative(vendorPath, sourcePath) !== '')
+    return undefined
+
+  const files = vendor.rootSkillFiles
+  if (!files?.includes(SKILL_FILE) || files.some(file => basename(file) !== file || ['', '.', '..', '.git'].includes(file)))
+    throw new Error(`rootSkillFiles for ${vendorPath} must include ${SKILL_FILE} and name individual top-level package entries.`)
+  return files
+}
+
 export async function syncVendorSkills({
   date = new Date().toISOString().slice(0, 10),
   resolveGitSha = defaultResolveGitSha,
@@ -118,7 +128,10 @@ export async function syncVendorSkills({
       }
 
       const sourcePath = join(vendorSkillsPath, sourceSkill)
-      if (!await pathExists(sourcePath)) {
+      const files = rootSkillFiles(vendorPath, sourcePath, vendor)
+      const requiredFiles = files ?? [SKILL_FILE]
+      const available = await Promise.all(requiredFiles.map(file => pathExists(join(sourcePath, file))))
+      if (available.includes(false)) {
         results.push({ ...resultBase, status: 'missing-skill' })
         continue
       }
@@ -126,7 +139,8 @@ export async function syncVendorSkills({
       const outputPath = join(root, GENERATED_SKILLS_DIR, outputSkill)
       await rm(outputPath, { recursive: true, force: true })
       await mkdir(outputPath, { recursive: true })
-      await cp(sourcePath, outputPath, { recursive: true })
+      for (const file of files ?? ['.'])
+        await cp(join(sourcePath, file), join(outputPath, file), { recursive: true })
       await copyLicense(vendorPath, outputPath)
       const noticePath = join(vendorPath, 'NOTICE.md')
       if (await pathExists(noticePath))
@@ -135,7 +149,7 @@ export async function syncVendorSkills({
         date,
         repository: vendor.source,
         sha,
-        source: `vendor/${vendorName}/${skillsDir}/${sourceSkill}`,
+        source: posix.join('vendor', vendorName, skillsDir, sourceSkill),
       }))
 
       results.push({ ...resultBase, status: 'synced' })

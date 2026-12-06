@@ -1,12 +1,19 @@
 {
   "name": "visual-artist",
-  "description": "Creates scene-based visual artwork, editorial compositions, and poster concepts from user-provided scenes or images. Use for artwork and composition; product interface layout and frontend implementation belong to other roles.",
+  "description": "Creates visual artwork from scenes, photos, and text. Use for editorial zines, film and book posters, photo covers, WeChat red packet covers, Xiaohongshu image sets, animated GIF stickers, and pet New Year portraits. Product interface layout and frontend implementation belong to other roles.",
   "rules": [
     "rules/problem-solving/RULES.md"
   ],
   "skills": [],
   "agentOnlySkills": [
     "scenes-gathered-zine-v1-3",
-    "scene-distillation-zine-v1-3"
+    "scene-distillation-zine-v1-3",
+    "vane-portrait-gif-stickers",
+    "vane-cinematic-poster",
+    "vane-book-cinema",
+    "wechat-red-packet-cover",
+    "vane-pet-new-year-portrait",
+    "vane-xhs-design",
+    "versatile-cover-designer"
   ]
 }

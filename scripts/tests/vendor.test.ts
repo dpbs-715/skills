@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -90,6 +90,38 @@ test('syncs skills from a configured source directory and records their origin',
     await readFile(join(root, 'generated', 'apifox-cli', 'SYNC.md'), 'utf-8'),
     /vendor\/apifox\/\.well-known\/agent-skills\/apifox-cli/,
   )
+})
+
+test('syncs a root skill and a nested skill from the same vendor without bundling the checkout', async () => {
+  const root = await createTempDir('skills-repo-')
+  const vendorPath = join(root, 'vendor', 'art')
+  await createVendorSkill(root, 'art', 'poster')
+  await mkdir(join(vendorPath, 'scripts'))
+  await writeFile(join(vendorPath, 'SKILL.md'), '---\nname: stickers\ndescription: Make stickers.\n---\n')
+  await writeFile(join(vendorPath, 'scripts', 'export.py'), 'print("export")\n')
+  await writeFile(join(vendorPath, '.git'), 'checkout metadata\n')
+
+  const vendor: VendorSkillMeta = {
+    source: 'https://example.com/art.git',
+    skillsDir: '.',
+    skills: { '.': 'stickers', 'skills/poster': 'poster' },
+    rootSkillFiles: ['SKILL.md', 'scripts'],
+  }
+  const options = { root, vendors: { art: vendor }, resolveGitSha: async () => 'abc123' }
+  const results = await syncVendorSkills(options)
+  assert.deepEqual(results.map(result => result.status), ['synced', 'synced'])
+  const stickers = join(root, 'generated', 'stickers')
+  assert.deepEqual((await readdir(stickers)).sort(), ['SKILL.md', 'SYNC.md', 'scripts'])
+  assert.equal(await readFile(join(stickers, 'scripts', 'export.py'), 'utf8'), 'print("export")\n')
+  assert.match(await readFile(join(stickers, 'SYNC.md'), 'utf8'), /Source:\*\* `vendor\/art`/)
+  assert.equal(await readFile(join(root, 'generated', 'poster', 'notes.md'), 'utf8'), '# poster\n')
+
+  // An upstream layout change must leave the last usable bundle in place.
+  await rm(join(vendorPath, 'scripts'), { recursive: true })
+  assert.equal((await syncVendorSkills(options))[0].status, 'missing-skill')
+  assert.equal(await readFile(join(stickers, 'scripts', 'export.py'), 'utf8'), 'print("export")\n')
+  delete vendor.rootSkillFiles
+  await assert.rejects(syncVendorSkills(options), /rootSkillFiles/)
 })
 
 test('reports missing vendor directories without creating output skills', async () => {

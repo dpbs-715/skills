@@ -44,6 +44,13 @@ entries, and any remaining registrations for `frontend-design`,
 `pnpm skills sync`, and `pnpm skills link` to refresh the role bundles. Run
 `pnpm skills cleanup` to preview removal of retired bundles and submodules.
 
+## Visual Artist Skills
+
+The visual artist role now uses the seven skills from `vane-gpt-image-skills`.
+Merge their `Skill` keys, the vendor entry, and their `agentOnlySkills`
+entries from the template into an older `meta.ts`. Then run `pnpm skills init`,
+`pnpm skills sync`, and `pnpm skills link`.
+
 ## Skill Feedback
 
 Copy the `SkillFeedback` key in `Skill` and the `skill-feedback` document source
