@@ -123,15 +123,17 @@ replaced the previous upstream Apifox submodule.
 
 - Workflow: [server-ops skill](../skills/server-ops/SKILL.md).
 - Details: [authentication and continuation](../skills/server-ops/references/authentication.md),
-  [inventory contract](../skills/server-ops/references/inventory.md), and the
-  [example inventory](../skills/server-ops/assets/servers.example.yaml).
+  [inventory contract](../skills/server-ops/references/inventory.md),
+  [release artifact workflow](../skills/server-ops/references/release-artifacts.md),
+  and the [example inventory](../skills/server-ops/assets/servers.example.yaml).
 
-`server-ops` uses local OpenSSH directly and adds no remote agent, custom CLI,
-or MCP dependency; connection routing and credentials stay in the user's SSH
-setup. The optional inventory in `local/server-ops/servers.yaml` maps SSH
-aliases to projects, environments, and services and must not contain passwords,
-keys, or tokens. An explicitly selected existing SSH alias also works without an
-inventory. Example requests:
+`server-ops` uses local OpenSSH directly and adds no remote agent or MCP
+dependency; connection routing and credentials stay in the user's SSH setup.
+The optional upload helper uses Node.js locally and compatible rsync on both
+sides. It only stages and verifies files. The optional inventory in
+`local/server-ops/servers.yaml` maps SSH aliases to projects, environments,
+and services and must not contain passwords, keys, or tokens. An explicitly
+selected existing SSH alias also works without an inventory. Example requests:
 
 ```text
 /server-ops Register SSH alias orders-test as the test environment of project orders, service orders-api.service

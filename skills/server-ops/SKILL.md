@@ -1,7 +1,7 @@
 ---
 name: server-ops
-description: Connect to the user's servers through local OpenSSH to inspect services, query logs, diagnose incidents, and execute authorized maintenance. Use for /server-ops, SSH server troubleshooting, remote service errors, and requests to register or maintain server/service context. Reuse SSH aliases and private inventory; do not use for merely explaining SSH syntax or unrelated local development.
-compatibility: Requires a local OpenSSH client and reachable SSH servers. Supports existing noninteractive authentication or user-completed authentication through a trusted terminal. No custom CLI, MCP server, or additional remote agent is required.
+description: Connect to the user's servers through local OpenSSH to inspect services, query logs, diagnose incidents, stage release artifacts, and execute authorized maintenance. Use for /server-ops, SSH server troubleshooting, remote service errors, release artifact uploads or cleanup, and requests to register or maintain server/service context. Reuse SSH aliases and private inventory; do not use for merely explaining SSH syntax or unrelated local development.
+compatibility: Requires a local OpenSSH client and reachable SSH servers. Supports existing noninteractive authentication or user-completed authentication through a trusted terminal. The optional artifact uploader needs local Node.js and compatible rsync on both sides. No MCP server or additional remote agent is required.
 ---
 
 # Server Operations
@@ -95,6 +95,11 @@ perform another concrete operation authorizes that scope. Honor authorization
 already given in the session; do not add a generic confirmation for each write
 or for production merely because it is production. A request to inspect logs
 or diagnose does not itself authorize restarting services or changing files.
+
+When maintenance includes transferring release files or cleaning up a release,
+follow [the release artifact workflow](references/release-artifacts.md). The
+upload helper stages and verifies files; it does not switch a running service
+or authorize deletion.
 
 1. Resolve the exact host, service/resource, intended change, and current state.
    Use the explicit task/session authorization. Inventory notes provide context,
