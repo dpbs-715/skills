@@ -39,6 +39,7 @@ export const Skill = {
     EngineeringRules: 'engineering-rules',
     CommunicationRules: 'communication-rules',
     Mock: 'mock',
+    NoProse: 'no-prose',
     PersonalKnowledge: 'personal-knowledge',
     ProjectInit: 'project-init',
     ProjectWorkspaces: 'project-workspaces',
@@ -85,6 +86,7 @@ export const localSkillSources = [
     { kind: 'directory', name: Skill.Commit, path: 'skills/commit' },
     { kind: 'directory', name: Skill.Dcr, path: 'skills/dcr' },
     { kind: 'directory', name: Skill.Mock, path: 'skills/mock' },
+    { kind: 'directory', name: Skill.NoProse, path: 'skills/no-prose' },
     { kind: 'directory', name: Skill.ProjectInit, path: 'skills/project-init' },
     {
         description: 'Discover related repositories before starting work and load their instructions and tool configuration when needed. Applies to every new session and working-directory change; initialization remains user-triggered through project-init.',

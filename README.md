@@ -43,6 +43,7 @@ and, when updating an older checkout, [Upgrading local meta.ts](docs/upgrading-l
 | [create-pr](skills/create-pr/SKILL.md) | Open GitHub pull requests or GitLab merge requests. |
 | [dcr](skills/dcr/SKILL.md) | Review local Git diffs and report actionable findings. |
 | [mock](skills/mock/SKILL.md) | Simulate a request flow and identify applicable tools, skills, and rules. |
+| [no-prose](skills/no-prose/SKILL.md) | Audit and prune agent instructions using Lauren Tan's pstack workflow. |
 | [project-init](skills/project-init/SKILL.md) | Register, inspect, or update related local repositories without moving them. |
 | [psql](skills/psql/SKILL.md) | Query and manage PostgreSQL in explicitly bound local CLI services. |
 | [psql-init](skills/psql-init/SKILL.md) | Configure a project's PostgreSQL connection mapping. |
