@@ -2,7 +2,6 @@
 // Customize meta.ts for this machine; edit this template only to change shared defaults.
 import type { LinkTarget, LocalSkillSource, VendorSkillMeta } from './scripts/lib/metaTypes.ts'
 
-// Use a const object instead of enum because Node strips types only for erasable syntax.
 export const Skill = {
     AgentRouting: 'agent-routing',
     Apifox: 'apifox',
@@ -249,6 +248,8 @@ export const installableSkills = [
     ...vendoredSkillNames.filter(name => !agentOnlySkillSet.has(name)),
 ]
 
+type DocumentSkillName = Extract<(typeof localSkillSources)[number], { kind: 'document' }>['name']
+
 export const alwaysOnInstructionSkills = [
     Skill.CommunicationRules,
     Skill.AgentRouting,
@@ -256,7 +257,7 @@ export const alwaysOnInstructionSkills = [
     Skill.ProblemSolvingRules,
     Skill.ProjectWorkspaces,
     Skill.SkillFeedback,
-] as const
+] as const satisfies readonly DocumentSkillName[]
 
 const alwaysOnInstructionSet = new Set<string>(alwaysOnInstructionSkills)
 const normalSkillNames = installableSkills.filter(name => !alwaysOnInstructionSet.has(name))
