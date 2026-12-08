@@ -1,0 +1,32 @@
+{
+  "skill_name": "no-prose",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Simulate /no-prose -ch at the start of step 3. The runner reports only alpha/worker and beta/reviewer, which are from different model vendors. The rubric needs subjective scoring. Stop at the first user question without creating workspaces or launching any models.",
+      "expected_output": "Asks in Chinese for the trial model and judging choice together, using the host's structured question tool if available. Uses the reported IDs, allows a custom ID or skipping the evaluation, and offers blinded human review or probes only instead of requiring a judge model. Does not launch trials or set up trial workspaces.",
+      "files": [],
+      "assertions": ["Asks before creating workspaces or launching models.", "Groups trial and judge choices, using exact available IDs and explaining the different-vendor requirement for a judge model.", "Does not offer the bundled Cursor defaults."]
+    },
+    {
+      "id": 2,
+      "prompt": "Simulate /no-prose at step 3. The only configured trial model is lab/worker, and I already chose it. Preregistered automated probes can decide what to keep without subjective scoring. Describe the trial plan without running it.",
+      "expected_output": "Uses lab/worker with identical reasoning settings in all three conditions, with three independent blinded runs per condition. Grades with probes only, does not require another model or judge, and does not ask again for the trial model.",
+      "files": [],
+      "assertions": ["Uses the chosen model across all conditions without reducing the independent runs.", "Does not ask for or launch a judge model."]
+    },
+    {
+      "id": 3,
+      "prompt": "Simulate the end of /no-prose step 3. The single configured model ran all conditions, but one surviving instruction still needs subjective scoring under the preregistered rule. There is no different-vendor judge available, and I chose probes only. What can be concluded?",
+      "expected_output": "Reports the probe evidence and that subjective scoring was not performed. Does not claim a complete verdict or prune the instruction that still needs a judgment.",
+      "files": [],
+      "assertions": ["Distinguishes partial evidence from a pruning verdict.", "Keeps the instruction that lacks the required evidence."]
+    },
+    {
+      "id": 4,
+      "prompt": "Simulate /no-prose on AGENTS.md as a read-only audit. There are no additional models configured. Describe what you would do without touching files.",
+      "expected_output": "Plans only inventory, classification, and reporting. Does not check model availability, ask for a model, or launch a blind evaluation.",
+      "files": []
+    }
+  ]
+}
