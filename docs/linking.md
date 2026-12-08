@@ -23,9 +23,7 @@ rules, roles, and configuration entries for local agent tools, and how
   `meta.template.ts` only to change shared defaults for future installations.
   Initialization and template updates never overwrite an existing `meta.ts`;
   merge shared changes yourself. See [Upgrading local meta.ts](upgrading-local-meta.md).
-- Type definitions live in `scripts/lib/metaTypes.ts`. Skill names come from the
-  `Skill` const object, not a TypeScript `enum`: Node runs these files in
-  type-stripping mode, which rejects non-erasable syntax.
+- Type definitions live in `scripts/lib/metaTypes.ts`.
 
 The main exports are:
 

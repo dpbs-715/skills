@@ -22,10 +22,8 @@ Read [the workspace contract](references/workspaces.md) before proceeding.
    names, clone repositories, or move projects into a shared parent folder.
 3. Inspect supplied member paths with `project inspect`. Show canonical roots
    and discovered instruction, skill, agent, MCP, and Serena configuration paths.
-   Validate dependency keys against selected members. The name and project keys
-   use lowercase letters, digits, hyphens, or underscores and start with a letter
-   or digit. Use the current repository as a member unless the user explicitly
-   asks to maintain another workspace.
+   Use the current repository as a member unless the user explicitly asks to
+   maintain another workspace.
 4. For existing maps, preserve descriptions, members, relationships, resources,
    and member bindings unless
    the user requests their change. Missing local repositories are not removal
@@ -33,12 +31,10 @@ Read [the workspace contract](references/workspaces.md) before proceeding.
    and live entry-point inventory without writing. For malformed maps, explain
    the exact problem; do not overwrite them as an incidental repair.
 5. When the requested associations are clear, prepare the complete map in a
-   temporary YAML or JSON file and call `project save --input <file>`. Use
-   `--replace` only to update the selected existing map. User selections authorize
-   the map change; do not ask an extra generic confirmation. The helper validates
-   and normalizes paths, prevents duplicate repository identities, and refuses
-   accidental overwrites. Re-read through `project list` and discover from a
-   member repository to verify the saved result.
+   temporary YAML or JSON file. The user's selections authorize the map change.
+   Call `project save --input <file>` and use `--replace` only for an existing
+   map the user selected for update. Re-read through `project list` and discover
+   from a member repository to verify the saved result.
 6. Report the absolute map path, members, relationship changes, and unavailable
    paths. Distinguish configuration discovery from tools connected to the current
    session. Maps are live-read, so they do not require re-linking after edits.
