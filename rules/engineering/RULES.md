@@ -10,18 +10,22 @@ For a new product, MVP, or major feature with uncertain demand, value, or adopti
 
 ## Load Matching Topics
 
-Load every matching topic file, and skip unrelated files to keep context small.
+After confirming scope, read and apply every [topic](#topics) that matches the work before making design decisions.
+
+## Design Before Coding
+
+Before writing or changing code, start from the requested behavior and the existing architecture. Trace the affected flow or outline a new one from its entry points to its outcomes. Decide which parts own the business rules and side effects, how data passes between them, and which existing contracts need to be preserved. Use a brief check for a local fix and work through the affected boundaries in more detail for new flows or changes in ownership.
 
 ## Topics
 
-- Abstraction, design patterns, ports, or platform adapters: read [topics/abstraction.md](topics/abstraction.md).
-- API request design or changes, module design, cross-module changes, feature impact analysis, or architecture migration/checks: read [topics/architecture.md](topics/architecture.md).
+- Read [topics/abstraction.md](topics/abstraction.md) when designing a flow with multiple business variants or entry points, adding either to an existing flow, or consolidating flows. Also read it when working with abstraction, design patterns, ports, or platform adapters.
+- Adding, extending, or reviewing API endpoints and their inputs (including adding one optional parameter to an existing controller), module design, cross-module changes, feature impact analysis, or architecture migration/checks: read [topics/architecture.md](topics/architecture.md).
 - Database table design, creation, or schema migrations: read [topics/database-schema.md](topics/database-schema.md).
 - Data copying, enrichment, normalization, model conversion, field preservation, or boundary projection: read [topics/data-transformation.md](topics/data-transformation.md).
 - Complex state/config modeling, state ownership, or asynchronous ordering and recovery: read [topics/state-modeling.md](topics/state-modeling.md).
 - Naming, function signatures, comments, or code readability: read [topics/naming-and-comments.md](topics/naming-and-comments.md).
 - Git branch naming or repository workflow preferences: read [topics/git-conventions.md](topics/git-conventions.md).
-- Adding sub-flows, commands, handlers, tool/dispatch branches, or catalog/copy/config entries to an existing module or large file; modifying entry points, module roots, orchestrators, or large UI containers; choosing or reviewing import paths; or organizing directories and splitting files: read [topics/file-organization.md](topics/file-organization.md).
+- Read [topics/file-organization.md](topics/file-organization.md) when defining a shared field or changing its allowed values, writers, or readers. Also read it when choosing or reviewing import paths, organizing directories, splitting files, or modifying entry points, module roots, orchestrators, or large UI containers. Apply it when adding sub-flows, commands, handlers, tool or dispatch branches, or catalog, copy, or config entries to an existing module or large file.
 - Magic values: read [topics/magic-values.md](topics/magic-values.md).
 - Requirements and scope decisions, deciding what to build or remove, process improvement, performance optimization, or automation: read [topics/build-what-is-needed.md](topics/build-what-is-needed.md).
 - Consistency, coherence, single entry points, or matching existing patterns: read [topics/consistency.md](topics/consistency.md).

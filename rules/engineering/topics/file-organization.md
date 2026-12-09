@@ -42,6 +42,12 @@ Very large feature files should be split by sub-feature, flow, or responsibility
 - Do not promote to common just because two files use it once.
 - When a second consumer needs the same critical guarantee, use [shared-foundations.md](shared-foundations.md) to decide what to unify within the owning feature, domain, or shared module.
 
+## Shared Fields
+
+- When designing or reorganizing a flow, trace shared fields in its results, storage, and logs. Apply this check when defining a shared field or changing its allowed values, writers, or readers. Follow each field from where its values are chosen to where they are written and read, including values supplied as literals, constants, or enums.
+- Define shared fixed sets of values once in the owning feature or domain. Preserve existing values in responses, storage, or logs when consolidating definitions.
+- Distinguish the operation outcome, the recorded status, and the reason. When a reason always determines the recorded status, define that mapping once with the reasons.
+
 ## Layout
 
 - Group by role, not by file type; a flat folder mixing entry points, operations, helpers, and tests is a smell.
@@ -80,7 +86,7 @@ Very large feature files should be split by sub-feature, flow, or responsibility
 
 - Stable, named configuration that helps the main entry stay focused: columns, fields, schemas, rules, metadata, field lists, option maps, status/display config, repeated defaults, or behavior settings.
 - Config/constants reused within the same owner scope.
-- Enums/status/type codes shared within a feature/domain.
+- Shared status, reason, and type codes identified through the [shared field check](#shared-fields).
 - Independent sub-flows with their own request, loading, validation, submit, or error-handling lifecycle.
 - Complex feature sub-flows or sub-components.
 - Public types/contracts/schemas.

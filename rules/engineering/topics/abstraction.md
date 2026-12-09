@@ -23,6 +23,12 @@ Prefer:
 - Clear names that explain the design.
 - Shared context (roots, base paths, config) resolved from one fixed anchor over values derived from each caller's location.
 
+## Workflow Responsibilities
+
+- When designing, extending, or consolidating a flow, identify what varies by business variant, what each entry point decides, and which operations they can share. Keep related variant decisions together and entry-specific responses with the entry point.
+- Check the boundaries with two changes. Adding a variant that uses the same operation should only affect its own behavior and wiring. Changing how an entry point responds should be independent of the business operation.
+- Give callers distinct outcomes when they need to respond differently, such as when there is no work to do or execution fails.
+
 ## Integration Boundaries
 
 - Extract a feature-local unit when logic owns an external API or observer together with its lifecycle, cleanup, and state normalization.

@@ -11,10 +11,15 @@ Use these decisions for API request design, module design, changes that cross ow
 - For ownership or public-contract changes, record the affected boundary, invariants, and representative acceptance cases in the project's existing design/spec format when available. Keep the record proportional to the change.
 - Select validation cases from dimensions that can change behavior. Explain omitted high-risk combinations through an invariant or guard rather than enumerating every possible combination.
 
+## Model API Requests
+
+- Check the whole handler signature and nearby request types before adding or changing inputs, even when adding only one optional field. Bind related business fields (such as list filters and pagination or fields submitted together) to a named request type or schema. Do not extend a group of separate scalar inputs for the same operation or use a persistence entity or untyped map as its request model. Keep independent inputs, such as path IDs, headers, and framework arguments, separate where appropriate.
+- Preserve the existing HTTP method, path, input locations, field names, formats, defaults, and behavior for missing, empty, and invalid values when regrouping inputs. For example, in Spring MVC, use `@ModelAttribute` for existing query or form fields and `@RequestBody` when the contract uses a JSON body. A `POST` alone does not determine the binding. Keep request documentation consistent with binding and validation.
+- If the same group crosses into a service, reuse or map to a named service input rather than unpacking the request into the same long positional call. Do not introduce a dependency on a web-layer type just to shorten the service signature.
+- Before completing implementation or review, check the changed endpoint for remaining groups of scalar inputs. Flag them in review; if compatibility or scope requires leaving them in an implementation, state the specific reason. Do not clean up unrelated endpoints. When regrouping an existing request, verify representative old requests, including omitted optional fields and invalid values, not just compilation.
+
 ## Preserve And Check Boundaries
 
-- When designing or changing an API request, use a named request type or schema that follows project conventions to bind fields that serve one purpose, such as filters and pagination for a list query or fields for a submission. Keep independent inputs, such as a resource ID in the path, as separate parameters where appropriate.
-- When regrouping inputs for an existing API, preserve the client-facing contract, including field names, where each value is sent, which fields are required, default values, and validation behavior.
 - Reuse the existing command or service path when it owns the behavior. Define the public contract and allowed dependency direction before introducing a new cross-module edge.
 - Use existing architecture checks when available. Know whether they resolve package imports, aliases, dynamic imports, and the intended change range; a passing partial check does not establish whole-project compliance.
 - Separate observed source behavior, declared architecture, and verified test results. Missing paths or planned tests are evidence gaps, not implemented guarantees.
