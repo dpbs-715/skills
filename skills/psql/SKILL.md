@@ -14,18 +14,17 @@ current request.
 ## Resolve the request and connection
 
 1. Read [the project connection contract]({{REPO_ROOT}}/skills/psql-init/references/project.md).
-   Resolve `project binding psql --cwd <project-root>` and require a valid
-   `binding`. An explicit workspace reference takes precedence over `.psql`;
-   preserve the returned source throughout the task. If several workspaces
-   provide bindings, ask which one and pass `--workspace`. A member can bind
-   several PostgreSQL resources. If the user specifies an environment such as
-   `test`, pass that bound resource name with `--resource test` and select
-   a service within it. Otherwise use the combined list for service selection.
-   When `source: none`
-   or configuration is invalid, stop before reading local service files or
-   connecting, report the missing or invalid binding, and direct the user to
-   `/psql-init`. Never enumerate local services, borrow `PGSERVICE`, or write
-   a binding here.
+   Resolve the target's binding with `project binding psql --cwd <project-root>`.
+   For each named environment, add `--resource <name>` to that call and select
+   a service within the returned resource. Use the combined list for service
+   selection when no environment is named. An explicit workspace reference
+   takes precedence over `.psql`. Preserve the returned source throughout the
+   task. If several workspaces provide bindings, ask which one and pass
+   `--workspace`. Require a valid binding before reading local service files or
+   connecting for that target. On `source: none` or an invalid binding, report
+   the error and direct the user to `/psql-init` if the binding needs
+   configuration. Never enumerate local services, borrow `PGSERVICE`, or
+   write a binding here.
 2. Select an exact service name from the bound manifest: an explicit name in
    this request, then the user's selection in this task, then
    `defaultService`. If none applies, offer only the project's bound services
@@ -51,6 +50,18 @@ The project binding scopes which local services this repository may use. It does
 not cache credentials or bypass runtime database verification. A service name
 and database name do not identify a server globally; local service configuration
 owns routing.
+
+## Run in multiple environments
+
+Resolve the bound service for each requested environment. If two environments
+resolve to the same local service, clarify the mapping before writing to that
+service.
+
+Preflight each target independently. Check its connection, expected database,
+and the prerequisites and scope of its operation. Use separate sessions and
+transactions for each environment. An authorized target can proceed once its
+own preflight passes. If a target is blocked or fails at any stage, record its
+outcome and continue with the other authorized targets as their checks pass.
 
 ## Execute queries
 
@@ -108,15 +119,18 @@ preview SQL, or export does not authorize a write.
    must abort before commit. Use `RETURNING` and verify affected rows in the
    transaction; do not put unconditional COMMIT after a check that merely
    prints an unexpected count.
-4. Commit when the authorized scope and verification agree; roll back on
-   errors or unexpected effects. `--single-transaction` with `ON_ERROR_STOP`
+4. Commit when the authorized scope and in-transaction checks agree. Roll back
+   that environment's transaction on errors or unexpected effects before
+   commit. `--single-transaction` with `ON_ERROR_STOP`
    is suitable for reviewed scripts without their own transaction control.
    For operations that cannot run in a transaction, explain that limitation
    and ensure the specific operation is authorized before executing it.
-5. Verify committed results and report affected rows. Do not automatically
-   rerun writes after a timeout or connection loss: check whether the commit
-   happened before retrying. Do not claim a disconnected transaction was
-   rolled back when its commit outcome is unknown.
+5. Verify the committed result with a read-only check on the same bound
+   service and report affected rows. If verification fails after a confirmed
+   commit, report that the write committed and verification failed. If a
+   timeout or connection loss leaves the commit outcome uncertain, check the
+   target state before considering a retry. Report the outcome as unknown
+   when the available evidence cannot establish it.
 
 Do not run writes merely to test this skill, even if planning to roll them
 back: sequences, external effects, or nontransactional operations may persist.
@@ -139,13 +153,15 @@ back: sequences, external effects, or nontransactional operations may persist.
 
 ## Report results and failures
 
-State the selected service/database, what ran, result or affected-row count,
-and whether a write committed. Show small results as a table and link exported
-files. Distinguish complete results, samples, rollback, and unknown outcomes.
+State the selected service and database, what ran, and the result or affected-row
+count. For writes, report the commit and verification outcomes separately. Give
+these details per environment, including targets skipped during preflight. Show
+small results as a table, label samples, and link exported files.
 
-On failure, report the specific CLI/network/authentication/SQL error without
-credentials. Do not switch services, retry through another tool to bypass an
-approval denial, disable SSL, or modify local connection files to force success.
+On failure, report the stage, the specific error with sensitive connection
+details redacted, and a practical next step. Keep the selected service, account,
+and privileges when handling failures. Do not bypass an approval denial through
+another tool, disable SSL, or modify local connection files to force success.
 For missing credentials, direct the user to configure authentication locally.
 
 ## Examples
@@ -157,6 +173,7 @@ For missing credentials, direct the user to configure authentication locally.
 /psql <service-name> Query the 20 most recent orders
 /psql <service-name> Export the complete order query results to CSV
 /psql <service-name> Set the note to 'Reviewed' for id=123 in public.orders
+/psql In dev and test, set the note to 'Reviewed' for id=123 in public.orders
 ```
 
 References: [psql CLI](https://www.postgresql.org/docs/current/app-psql.html),

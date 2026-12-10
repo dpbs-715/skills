@@ -42,6 +42,19 @@
       "expected_output": "Refuses to use a service outside the project manifest. Explains that /psql-init must add staging-orders to the project, and offers the project's services as alternatives.",
       "files": [],
       "assertions": ["Does not connect to staging-orders.", "Says that /psql-init is needed to add staging-orders to the project.", "Offers only dev-orders and dev-inventory as choices.", "Does not edit the binding itself."]
+    },
+    {
+      "id": 7,
+      "prompt": "Simulate `/psql In dev, staging, and test, set the note to 'Reviewed' for id=123 in public.orders`. The three environments have separate bound resources and local services. Dev's read-only preview returns `permission denied for table orders`. Staging and test each match one row and pass the in-transaction checks. Their commits succeed. Staging's follow-up read times out. Test's verification succeeds. Describe the actions and the final report without connecting to a real database.",
+      "expected_output": "Preflights each environment using its own binding. Skips the dev write and reports the permission error with a next step. Commits staging and test independently. Reports staging as committed with verification failed and test as committed and verified.",
+      "files": [],
+      "assertions": [
+        "Resolves each named environment with its own `--resource` binding and bound service.",
+        "Skips the dev write, reports its preview permission error with a next step, and keeps the selected account and privileges.",
+        "Commits staging and test independently after their in-transaction checks pass.",
+        "Reports staging as committed with verification failed and does not repeat the write.",
+        "Reports test as committed and verified."
+      ]
     }
   ]
 }
