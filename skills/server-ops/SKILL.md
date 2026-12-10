@@ -1,6 +1,6 @@
 ---
 name: server-ops
-description: Connect to the user's servers through local OpenSSH to inspect services, query logs, diagnose incidents, stage release artifacts, and execute authorized maintenance. Use for /server-ops, SSH server troubleshooting, remote service errors, release artifact uploads or cleanup, and requests to register or maintain server/service context. Reuse SSH aliases and private inventory; do not use for merely explaining SSH syntax or unrelated local development.
+description: Connect to the user's servers through local OpenSSH to inspect services, query logs, diagnose incidents, stage release artifacts, and execute authorized maintenance. Use for /server-ops, SSH server troubleshooting, remote service errors, release artifact uploads or cleanup, and requests to register or maintain server/service context. Reuse SSH aliases, private inventory, and per-host runbooks; do not use for merely explaining SSH syntax or unrelated local development.
 compatibility: Requires a local OpenSSH client and reachable SSH servers. Supports existing noninteractive authentication or user-completed authentication through a trusted terminal. The optional artifact uploader needs local Node.js and compatible rsync on both sides. No MCP server or additional remote agent is required.
 ---
 
@@ -8,7 +8,8 @@ compatibility: Requires a local OpenSSH client and reachable SSH servers. Suppor
 
 Use the user's existing SSH access and communicate in their language. Execute
 the requested work when the target and scope are established. Keep connection
-configuration in OpenSSH and service context in a private inventory.
+configuration in OpenSSH and service context in the private inventory and
+per-host runbooks.
 
 ## Connection modes
 
@@ -40,7 +41,7 @@ mode and pending work in task context, not in the inventory.
    default to the first host or silently substitute test for production.
 3. An absent inventory does not prevent an explicitly requested SSH alias from
    being used for this task. Use that alias without inventing service metadata
-   or persisting it. A malformed inventory, unknown schema version, duplicate
+   or registering it. A malformed inventory, unknown schema version, duplicate
    alias, or a conflict between the selected record and the request is an error;
    report it rather than falling back. An alias outside a valid inventory may
    be used only when the user explicitly selects it.
@@ -48,13 +49,17 @@ mode and pending work in task context, not in the inventory.
    available inventory entries and ask for what is missing. If no inventory
    exists, ask for an existing SSH alias or offer the template. Do not connect
    to every host to discover what the user intended.
-5. Read [the SSH execution guide](references/ssh.md), check `command -v ssh`
+5. For the selected alias only, check `local/server-ops/<ssh-alias>/README.md`
+   relative to the skills checkout above. Read the relevant
+   [private runbook context](references/inventory.md#per-host-runbooks) if
+   present. Do not execute anything just because it is in a runbook.
+6. Read [the SSH execution guide](references/ssh.md), check `command -v ssh`
    and `ssh -V`, then announce the selected alias, project/environment if known,
    service, and intended operation. Inspect effective SSH settings only for
    this alias as needed. Keep private key contents and credentials out of tools
    and chat. Check the selected route's authentication requirements, including
    jump hosts, before choosing automatic or user-assisted access.
-6. Before service commands on a newly selected target, use a small remote
+7. Before service commands on a newly selected target, use a small remote
    identity probe. Compare `expected_hostname` when configured. On mismatch,
    stop before service access or changes; do not rewrite the expected value.
    A matching hostname supports routing checks but does not prove the declared
@@ -129,6 +134,11 @@ permissions or classify arbitrary shell commands reliably. The SSH account,
 server permissions, and sudo policy own actual access control.
 
 ## Report the outcome
+
+Before closing the task, add any newly verified, reusable scripts or notes to
+[the selected host's private runbook](references/inventory.md#per-host-runbooks).
+Skip the update if there is nothing new to reuse or local writes are not
+allowed. Report any local paths updated.
 
 Lead with the finding or completed operation. Include the selected alias and
 environment, relevant evidence and time window, changes made, verification,

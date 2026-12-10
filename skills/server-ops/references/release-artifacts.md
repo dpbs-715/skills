@@ -102,6 +102,45 @@ A different local file or digest is a different transfer. Do not reuse the old
 slot by renaming or editing its marker. On a checksum failure, keep it out of
 release, inspect the cause, and report which task-owned partials remain.
 
+## Stage independent artifacts in bounded waves
+
+Use the verified project runbook when it already coordinates staging.
+Otherwise, the release owner can run separate invocations of the single-file
+uploader in small groups on the verified host, before downtime:
+
+1. Fix the list of expected files, sizes and SHA-256 digests before starting.
+   Keep the source files unchanged and give each upload a distinct slot in
+   this release's private staging directory. Never run two writers for the
+   same slot. Check combined space for all artifacts, partials and rollback
+   copies. Choose a concurrency limit from the shared link, SSH session
+   capacity, remote disk and checksum load. Start with one transfer when
+   capacity is unknown; try two if measurements show headroom. More workers
+   do not increase the capacity of a shared link.
+2. Start at most that many uploads at a time. For each artifact record the
+   elapsed time, file bytes, `rsyncBytesSent` if present, exit status, and
+   receipt or error. Keep expected hashes and exact slot paths with the
+   results. The owner waits for every started invocation. On the first
+   failure, stop launching new work and let the other started invocations
+   settle; do not treat an interrupted local process as proof that its
+   remote receiver stopped.
+3. For each affected slot with a failed or unknown result, reverify the same
+   host and use the read-only [inspection procedure](#after-a-failure-or-interruption)
+   with the same source and staging arguments. Do not retry blindly, clean
+   up a busy or unknown slot, or upload an already verified file again.
+4. Before any service stop or switch, match every expected artifact to a
+   `ready` receipt or inspection with the expected SHA-256 and exact staged
+   `readyFile`. Verify the rollback copies are available and intact. A
+   missing result, wrong hash, or unavailable rollback copy blocks the
+   switch. The release owner performs any separately authorized activation;
+   switch services in order, not concurrently, where they share dependencies
+   or host resources.
+
+For example, with a limit of two and artifacts A, B and C, start A and B
+first. If both verify, stage C and check all three results and the rollback
+copies before switching. If A times out while B is running, wait for B and
+record its result; leave C queued. Inspect A before deciding whether to
+resume it. Even if B is ready, do not switch while A or C is unverified.
+
 ## Clean up only this release's temporary files
 
 Keep a short list as you work: exact local or remote path, what created it,

@@ -13,6 +13,7 @@ explicit workspace binding can still read its repository-local binding file.
 | Related-project maps | `local/project-workspaces/<name>.yaml` |
 | Apifox tokens | `local/apifox/credentials.json` |
 | Server inventory | `local/server-ops/servers.yaml` |
+| Private runbooks and reusable scripts | `local/server-ops/<ssh-alias>/` |
 | Legacy per-repository bindings | `.zentao`, `.psql`, `.apifox/projects.json` in a repository with no workspace binding for that integration |
 
 ## Related Projects (Project Workspaces)
@@ -133,7 +134,16 @@ The optional upload helper uses Node.js locally and compatible rsync on both
 sides. It only stages and verifies files. The optional inventory in
 `local/server-ops/servers.yaml` maps SSH aliases to projects, environments,
 and services and must not contain passwords, keys, or tokens. An explicitly
-selected existing SSH alias also works without an inventory. Example requests:
+selected existing SSH alias also works without an inventory.
+
+After selecting an alias, `server-ops` checks that host's private `README.md`
+for existing release scripts and operational notes. It adds newly verified,
+reusable context there after the task. See the
+[per-host runbook rules](../skills/server-ops/references/inventory.md#per-host-runbooks).
+These files are not installed with the skill and do not authorize any remote
+operation.
+
+Example requests:
 
 ```text
 /server-ops Register SSH alias orders-test as the test environment of project orders, service orders-api.service
