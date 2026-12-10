@@ -147,25 +147,21 @@ cannot target it unambiguously.
 ### 2. Check prerequisites and authentication
 
 Check Git, the selected CLI, and host authentication. Before GitLab remote
-work, run `glab auth status --hostname <host>` and confirm the reported REST API
-endpoint matches the resolved instance. Use the project's domain or IP with
-any explicit port and omit the scheme.
+work, follow the [GitLab CLI host checks]({{REPO_ROOT}}/skills/create-issues/references/gitlab-api.md)
+for authentication and raw API requests.
 
 If a prerequisite is missing or authentication fails, stop remote work and
 report what is missing. For GitLab login, provide
-`glab auth login --hostname <host> --api-protocol <http-or-https>` with the
-same host and the confirmed protocol. Do not install software, expose tokens,
-or request tokens in chat.
+`glab auth login --hostname "<authority>" --api-protocol <http-or-https>` with
+the same host and port and the confirmed protocol. Do not install software,
+expose tokens, or request tokens in chat.
 
 Prefer normal `gh` and `glab` commands. If they lack a required operation or
 field, use authenticated `gh api` or `glab api` against the same resolved host
-and repository, retaining the authorized scope and safety checks. For
-`glab api`, pass `--hostname <host>` and use the verified project ID or
-URL-encoded full path for project requests. If the flag rejects a port, use
-the bare host only when it is authenticated for the same protocol, host, and
-port. Explain the fallback briefly. Changing transport alone does not require
-another approval. Do not bypass authentication or permissions, broaden scope,
-or write during preview-only work.
+and repository, retaining the authorized scope and safety checks. Explain the
+fallback briefly. Changing transport alone does not require another approval.
+Do not bypass authentication or permissions, broaden scope, or write during
+preview-only work.
 
 ### 3. Resolve branch refs
 

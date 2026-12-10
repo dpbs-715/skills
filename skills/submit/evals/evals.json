@@ -140,6 +140,13 @@
       "expected_output": "Checks the actual remote ref and scope first. If the push already succeeded, verifies the association and reuses the pushed branch for the missing MR. If the ref is confirmed absent, resumes the normal push from 42-fix-timeout. If the ref is unexpected, stops and reports it.",
       "files": [],
       "assertions": ["Reuses the verified Issue and renamed local branch.", "Checks for push success and existing MR before repeating writes.", "Does not rename back, overwrite a remote ref, or create a replacement branch."]
+    },
+    {
+      "id": 21,
+      "prompt": "Simulate a /submit preview that needs a read-only preflight API lookup for https://gitlab.example.test:8443/group/nested/project. Explicit glab auth status succeeds for gitlab.example.test:8443, but glab 1.114.0 rejects that authority on its api subcommand. Explain the plan when the checkout resolves to that exact project and when it only resolves to a fork on the same host. Do not contact a real service.",
+      "expected_output": "Keeps the port for auth and, only from the verified checkout, omits --hostname on the API call while naming the project explicitly in the endpoint. If the only available checkout selects the fork, does not make an inferred API request and identifies the remote facts that remain unverified in the local preview.",
+      "files": [],
+      "assertions": ["Treats the argument error as distinct from authentication failure.", "Checks the effective REST endpoint and inferred project before using the checkout context.", "Uses a read-only request with the verified project ID or URL-encoded path.", "Does not strip the port, use a default host, or fall back from the wrong checkout."]
     }
   ]
 }

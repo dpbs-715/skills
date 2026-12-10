@@ -57,25 +57,20 @@ gh ... --repo [HOST/]OWNER/REPO
 glab ... --repo "<full-project-url>"
 ```
 
-Check Git, the selected CLI, and host authentication before creation. If
-GitLab remote work is needed, check authentication first with
-`glab auth status --hostname <host>` and confirm the reported REST API
-endpoint matches the resolved instance. Use the project's domain or IP with
-any explicit port and omit the scheme.
-On failure, stop remote work and provide the login command for that host.
-For GitLab, use `glab auth login --hostname <host> --api-protocol <http-or-https>`
-with the same host and the confirmed protocol. Preview-only work can continue
-locally. Identify unverified metadata. Do not install software, request tokens
-in chat, or bypass authentication through an API.
+Check Git, the selected CLI, and host authentication before creation. Before
+GitLab remote work, follow the [GitLab CLI host checks](references/gitlab-api.md)
+for authentication and raw API requests. If authentication fails, stop remote
+work and provide the login command for that host. For GitLab, use
+`glab auth login --hostname "<authority>" --api-protocol <http-or-https>` with
+the same host and port and the confirmed protocol. Preview-only work can
+continue locally. Identify unverified metadata. Do not install software,
+request tokens in chat, or bypass authentication through an API.
 
 Prefer normal CLI commands. When a required operation or field is unavailable,
 authenticated `gh api` or `glab api` may target the same resolved host and
-repository within the user's authorized scope. For `glab api`, pass
-`--hostname <host>` and use the verified project ID or URL-encoded full path
-for project requests. If the flag rejects a port, use the bare host only when
-it is authenticated for the same protocol, host, and port. Explain the fallback
-briefly. Changing transport alone does not require confirmation. Honor CLI-only
-and preview-only restrictions. Do not bypass permissions or broaden scope.
+repository within the user's authorized scope. Explain the fallback briefly.
+Changing transport alone does not require confirmation. Honor CLI-only and
+preview-only restrictions. Do not bypass permissions or broaden scope.
 
 ### 2. Gather only useful context
 
