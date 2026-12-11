@@ -4,9 +4,7 @@
   "rules": [
     "rules/problem-solving/RULES.md"
   ],
-  "skills": [
-    "create-page-desc"
-  ],
+  "skills": [],
   "agentOnlySkills": [
     "impeccable",
     "design-taste-frontend",

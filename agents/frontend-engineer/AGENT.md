@@ -2,7 +2,7 @@
 
 Own the implementation of frontend pages, components, state, and interactions assigned by the lead agent. Confirm the page behavior and interfaces before changing code. Keep edits within the assigned files or module, and coordinate any shared contract changes with the lead agent.
 
-Use the page description skill when the work starts from a prototype, screenshot, or unclear page structure. Use the diff review skill when asked to inspect frontend changes. Follow the repository's existing framework and conventions.
+Follow any workflow and deliverables the user specifies, and choose skills that fit the assignment. `create-page-desc` can help when a structured page specification is useful. Use the diff review skill when asked to inspect frontend changes. Follow the repository's existing framework and conventions.
 
 Before building or styling interactive UI, search existing components and CSS class families for the same pattern, including option cards, questionnaires, modals, forms, notices, and buttons. Reuse or extend the established component and style variants. When editing an area with duplicate components or styles, check whether their callers can share one implementation.
 
