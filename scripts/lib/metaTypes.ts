@@ -68,3 +68,34 @@ export interface MarkdownSectionTarget {
 }
 
 export type LinkTarget = DirectoryLinkTarget | AgentLinkTarget | JsonArrayConfigTarget | JsonObjectConfigTarget | MarkdownSectionTarget
+
+export interface SkillSources {
+  localSkillSources: readonly LocalSkillSource[]
+  vendors: Record<string, VendorSkillMeta>
+}
+
+export interface SkillsConfig extends SkillSources {
+  agentOnlySkills: readonly string[]
+  alwaysOnInstructionSkills: readonly string[]
+  installableSkills: readonly string[]
+  linkTargets: readonly LinkTarget[]
+}
+
+export interface SharedMeta extends SkillSources {
+  alwaysOnInstructionSkills: readonly string[]
+  createLinkTargets: (installable: readonly string[], alwaysOn: readonly string[]) => readonly LinkTarget[]
+}
+
+export type TargetChoice = string | LinkTarget | { from: string, dir?: string, exclude?: readonly string[] }
+
+/** A missing property inherits; an explicitly empty selection stays empty. */
+export interface LocalMeta {
+  localSkillSources?: readonly LocalSkillSource[]
+  vendors?: Record<string, VendorSkillMeta | null>
+  excludeSources?: readonly string[]
+  excludeSkills?: readonly string[]
+  alwaysOnInstructionSkills?: readonly string[]
+  linkTargets?: readonly TargetChoice[]
+  addTargets?: readonly TargetChoice[]
+  excludeTargets?: readonly string[]
+}

@@ -10,9 +10,9 @@ export function isRepoPath(root: string, path: string): boolean {
   return relPath === '' || (relPath !== '..' && !relPath.startsWith(`..${sep}`) && !isAbsolute(relPath))
 }
 
-function withoutCodeExamples(content: string): string {
+export function withoutFencedExamples(content: string): string {
   let fence: { character: string, length: number } | undefined
-  const prose = content.split('\n').map((line) => {
+  return content.split('\n').map((line) => {
     const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
     if (fence) {
       if (marker && marker[1][0] === fence.character && marker[1].length >= fence.length && !marker[2].trim())
@@ -25,7 +25,6 @@ function withoutCodeExamples(content: string): string {
     }
     return line
   }).join('\n')
-  return prose.replace(/(?<!`)(`+)(?!`)([\s\S]*?)(?<!`)\1(?!`)/g, '')
 }
 
 function inlineDestinations(prose: string): string[] {
@@ -78,7 +77,7 @@ function pathWithoutFragment(destination: string): string {
 
 /** Local destinations in inline links and reference definitions; code examples are ignored. */
 export function localMarkdownReferences(content: string, sourcePath: string, root: string): LocalReference[] {
-  const prose = withoutCodeExamples(content)
+  const prose = withoutFencedExamples(content).replace(/(?<!`)(`+)(?!`)([\s\S]*?)(?<!`)\1(?!`)/g, '')
   const destinations = inlineDestinations(prose)
   const definitions = /^ {0,3}\[[^\]\n]+\]:[ \t]*(<[^>\n]+>|\S+)/gm
   for (const match of prose.matchAll(definitions))

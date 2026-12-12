@@ -18,12 +18,14 @@ export interface ProjectOptions {
   vendors?: Record<string, VendorSkillMeta>
 }
 
-export function createGitRunner(root: string): RunGit {
-  return args => execFileText('git', args, root)
+export function createGitRunner(root: string, options: { offline?: boolean } = {}): RunGit {
+  // Partial clones can fetch missing objects implicitly even during an otherwise local checkout.
+  const env = options.offline ? { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' } : undefined
+  return args => execFileText('git', args, root, env)
 }
 
 /**
- * The vendor submodules declared in `meta.ts`, as uniform project records.
+ * The effective vendor registrations, as uniform project records.
  */
 export function getProjects({
   vendors = defaultVendors,
@@ -37,7 +39,7 @@ export function getProjects({
 }
 
 export function isManagedSubmodulePath(path: string): boolean {
-  return path.startsWith('vendor/')
+  return /^vendor\/[\w-][\w.-]*$/.test(path)
 }
 
 export async function readGitmodules(root: string): Promise<string> {

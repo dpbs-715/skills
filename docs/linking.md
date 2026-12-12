@@ -6,44 +6,73 @@ rules, roles, and configuration entries for local agent tools, and how
 
 ## Configuration: `meta.template.ts` and `meta.ts`
 
-- `meta.template.ts` contains the committed shared defaults.
-- `meta.ts` is the Git-ignored local configuration for this machine. It is not
-  tracked and is private to each checkout.
-- Scripts read configuration through `scripts/lib/config.ts`: an existing
-  `meta.ts` takes precedence; otherwise they use the template without creating
-  files. Help, status, and project discovery therefore work on a fresh clone. An
-  error in an existing `meta.ts` is reported rather than falling back to the
-  template.
-- `pnpm skills init` copies the template to `meta.ts` only when it is missing,
-  then initializes the configured vendor submodules. To customize destinations
-  before initializing submodules, copy the template first with
-  `cp -n meta.template.ts meta.ts`.
-- Edit `meta.ts` for this machine's skills, vendors, and tool destinations (for
-  example, remove a tool's `linkTargets` rows when you do not use it). Edit
-  `meta.template.ts` only to change shared defaults for future installations.
-  Initialization and template updates never overwrite an existing `meta.ts`;
-  merge shared changes yourself. See [Upgrading local meta.ts](upgrading-local-meta.md).
-- Type definitions live in `scripts/lib/metaTypes.ts`.
+`meta.template.ts` declares shared sources and always-on rules. It exports the
+host layout builder from [defaultTargets.ts](../scripts/lib/defaultTargets.ts).
+[configLoader.ts](../scripts/lib/configLoader.ts) reads the template and optional
+Git-ignored `meta.ts`. [skillRegistry.ts](../scripts/lib/skillRegistry.ts) combines
+them with the manifests and derives installation lists **before** building
+host targets. The manifest reader has no configuration dependency. Commands use
+the resolved exports from `scripts/lib/config.ts`.
 
-The main exports are:
+`pnpm skills init` creates a minimal file only when missing. An existing complete
+file is supported; preview `pnpm skills migrate` before converting it. See
+[upgrade and recovery](upgrading-local-meta.md). Help and workspace discovery
+do not require the catalog. Invalid overrides do not fall back to defaults.
+
+Example `meta.ts` (only the specified destinations are selected):
+
+```ts
+import type { LocalMeta } from './scripts/lib/metaTypes.ts'
+
+export default {
+  excludeSkills: ['no-prose'],
+  linkTargets: [
+    '~/.pi/agent/AGENTS.md#communication-rules',
+    '~/.pi/agent/AGENTS.md#agent-routing',
+    '~/.pi/agent/AGENTS.md#project-workspaces',
+    '~/.pi/agent/AGENTS.md#skill-feedback',
+    '~/.pi/agent/skills',
+    '~/.pi/agent/agents',
+  ],
+  addTargets: [{ from: '~/.kimi-code/skills', dir: '~/custom/skills', exclude: ['mock'] }],
+} satisfies LocalMeta
+```
+
+Override semantics ([types](../scripts/lib/metaTypes.ts)):
+
+- Omit a key to inherit. `localSkillSources` upserts complete entries by name;
+  `vendors` upserts complete vendors by key. `excludeSources` drops named local
+  sources and a `null` vendor removes that vendor. Do not remove sources still
+  required by roles or always-on rules. `excludeSkills` instead keeps the bundle
+  but excludes its name from global installation, including explicit `--target`.
+- `alwaysOnInstructionSkills` replaces the default rule list. `linkTargets`
+  replaces the default selection (`[]` selects nothing). `addTargets` appends,
+  then `excludeTargets` removes matching keys or all rows for a file. Select a
+  directory by its default `dir`; use `file#section` for Markdown and
+  `file#dotted.property.path` for JSON. `from` inherits a skill/rule row, with
+  optional `dir` and per-row `exclude`. Literal `LinkTarget` objects keep their
+  explicit lists. Duplicate destinations or role-only global includes fail.
+- Before retiring a destination, `unlink` with the old selection. Omitted rows
+  are not visited. Back up files first; JSON settings are not automatically undone.
+
+The resolved exports are:
 
 | Export | Purpose |
 | --- | --- |
 | `localSkillSources` | Local directory or document sources rendered into `generated/<name>/`. |
 | `vendors` | Upstream repositories under `vendor/` and the skills synced from them. See [Maintenance](maintenance.md#vendored-skills). |
-| `agentOnlySkills` | Skills rendered for roles but omitted from every general skill directory. See [Roles and teams](roles-and-teams.md#role-only-skills). |
-| `installableSkills` | Generated bundles that may be linked into agent skill directories (local and vendored sources minus `agentOnlySkills`). |
+| `agentOnlySkills` | Union of the role manifests' role-only lists, never installed globally. See [Roles and teams](roles-and-teams.md#role-only-skills). |
+| `installableSkills` | Registered sources minus role-only names and explicit global exclusions. |
 | `alwaysOnInstructionSkills` | Document-backed skills also delivered as always-on Markdown rules to Claude Code and OpenCode. |
 | `linkTargets` | The per-destination table that `link` iterates. |
 
-The template also derives two filtered lists used by `linkTargets`:
+The host layout builder derives two filtered lists used by `linkTargets`:
 
-- `normalSkillNames`: `installableSkills` minus `alwaysOnInstructionSkills`.
+- `normal`: `installableSkills` minus `alwaysOnInstructionSkills`.
   Used for Claude Code and OpenCode skill directories, which receive those
   rules through their rule directories instead.
-- `contextHostSkills`: `installableSkills` minus `communication-rules`,
-  `agent-routing`, `project-workspaces`, and `skill-feedback` (the template's
-  `contextRuleSkills`). Used for Codex, Pi, Antigravity, and `~/.agents/skills`,
+- `context`: `installableSkills` minus `communication-rules`,
+  `agent-routing`, `project-workspaces`, and `skill-feedback` (managed sections). Used for Codex, Pi, Antigravity, and `~/.agents/skills`,
   which receive those four through managed global instruction sections. Their
   generated bundles still exist and are read by path when needed.
 
@@ -83,22 +112,22 @@ what it receives. The shared defaults are:
 | `~/.codex/AGENTS.md` | markdown-section | Full communication rules plus short discovery, routing, and feedback entries; prefers an existing nonempty `AGENTS.override.md`. |
 | `~/.pi/agent/AGENTS.md` | markdown-section | Same four sections; prefers the first existing nonempty file among `AGENTS.override.md`, `AGENTS.md`, `AGENTS.MD`, `CLAUDE.md`, `CLAUDE.MD`. |
 | `~/.gemini/GEMINI.md` | markdown-section | Same four sections for Antigravity. |
-| `~/.gemini/config/skills` | skill | `contextHostSkills`; Antigravity App, CLI, and IDE. Sets `createIfParentExists`. |
+| `~/.gemini/config/skills` | skill | `context`; Antigravity App, CLI, and IDE. Sets `createIfParentExists`. |
 | `~/.gemini/config/agents` | agent | Antigravity role definitions. |
 | `~/.gemini/config/config.json` | json-array | Adds desktop `read_file` grants for `skills/`, `agents/`, `rules/`, and `generated/` under the checkout. |
-| `~/.codex/skills` | skill | `contextHostSkills` |
-| `~/.pi/agent/skills` | skill | `contextHostSkills` |
+| `~/.codex/skills` | skill | `context` |
+| `~/.pi/agent/skills` | skill | `context` |
 | `~/.kimi-code/skills` | skill | All `installableSkills`, including the shared rule skills. |
-| `~/.config/opencode/skills` | skill | `normalSkillNames` |
+| `~/.config/opencode/skills` | skill | `normal` |
 | `~/.config/opencode/rules` | rule | `alwaysOnInstructionSkills` as `<skill>.md` |
 | `~/.config/opencode/opencode.json` | json-array | Ensures `instructions` includes `~/.config/opencode/rules/*.md`. |
-| `~/.config/opencode/opencode.json` | json-object | Sets entries under `permission.external_directory`: `'*': 'ask'`, `~/.config/opencode/**`, and the checkout's `skills/**`, `agents/**`, `rules/**`, and `generated/**` set to `allow`. |
-| `~/.agents/skills` | skill | `contextHostSkills` |
+| `~/.config/opencode/opencode.json` | json-object | Sets entries under `permission.external_directory`: `'*': 'ask'`, `~/.config/opencode/**`, and the checkout's `skills/**`, `agents/**`, `rules/**`, `generated/**`, and `scripts/**` set to `allow`. |
+| `~/.agents/skills` | skill | `context` |
 | `~/.claude/agents` | agent | Claude Code role definitions. |
 | `~/.kimi-code/agents` | agent | Kimi Code role definitions. |
 | `~/.config/opencode/agents` | agent | OpenCode role definitions. |
 | `~/.pi/agent/agents` | agent | Pi role definitions. |
-| `~/.claude/skills` | skill | `normalSkillNames` |
+| `~/.claude/skills` | skill | `normal` |
 | `~/.claude/rules` | rule | `alwaysOnInstructionSkills` as `<skill>.md` |
 
 Notes on the kinds:

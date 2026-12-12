@@ -44,13 +44,16 @@ parent's loaded list alone is insufficient.
 
 ## Load the Selected Configuration
 
-Read both the selected role's `AGENT.md` and `agent.json` from the index. Resolve
-the manifest's `rules` paths against `{{REPO_ROOT}}`, read their entry documents,
-and follow their relevant topic links. For names in `skills` and
-`agentOnlySkills`, read the relevant `SKILL.md` under
-`{{REPO_ROOT}}/generated/`, in the directory named after that skill. Do not load
-every listed skill merely because it is configured. Agent-only skills remain available by path without
-being installed in the general skill list.
+For direct use or a generic agent, read the selected role's `AGENT.md` and
+`agent.json` from the index. A native role already containing those instructions
+and capability links need not reread the source pair. Resolve `rules` against
+`{{REPO_ROOT}}`. Reuse entries already in context and follow only relevant topics.
+
+Treat `skills` and `agentOnlySkills` as a menu, not a startup list. Use the role's
+selection guidance and the skill's trigger. Read only the matching `SKILL.md`
+in that skill's folder under `{{REPO_ROOT}}/generated/` or reuse the loaded copy.
+Role-only skills are available by path without global installation. A path or
+catalog description alone does not count as loaded instructions.
 
 Keep the role's responsibility within the user's task and follow applicable
 project instructions and explicit-only skill triggers. Selection does not

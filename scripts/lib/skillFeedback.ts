@@ -4,7 +4,7 @@ import { constants, link, lstat, mkdir, open, realpath, unlink } from 'node:fs/p
 import { dirname, join, relative, sep } from 'node:path'
 import process from 'node:process'
 
-import { loadConfig } from './config.ts'
+import { loadConfig } from './configLoader.ts'
 import { repoRoot } from './utils.ts'
 
 const enabledContents = 'enabled\n'

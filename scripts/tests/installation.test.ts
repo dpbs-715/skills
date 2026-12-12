@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
+import { cp, mkdir, mkdtemp, readdir, readFile, readlink, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import test from 'node:test'
+import { promisify } from 'node:util'
+import { parse } from 'yaml'
+
+import { loadConfig } from '../lib/configLoader.ts'
+import { sourceNames } from '../lib/skillRegistry.ts'
+import { pathExists, repoRoot } from '../lib/utils.ts'
+
+const exec = promisify(execFile)
+
+test('clean offline install, re-link and cleanup use the complete shared catalog and an isolated HOME', async t => {
+  const base = await realpath(await mkdtemp(join(tmpdir(), 'fresh skill hosts ')))
+  t.after(() => rm(base, { recursive: true, force: true }))
+  const root = join(base, 'repo')
+  const home = join(base, 'home')
+  const upstream = join(base, 'upstream')
+  const env = { HOME: home, PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: '1', GIT_ALLOW_PROTOCOL: 'file', GIT_TERMINAL_PROMPT: '0' }
+  for (const dir of [root, home, upstream]) await mkdir(dir)
+  for (const dir of [root, upstream]) await exec('git', ['init', '-q', '-b', 'main'], { cwd: dir, env })
+  for (const path of ['agents', 'skills', 'rules', 'teams', 'scripts', 'package.json']) {
+    await cp(join(repoRoot(), path), join(root, path), { recursive: true, filter: path => path !== join(repoRoot(), 'scripts/tests') })
+  }
+  await symlink(join(repoRoot(), 'node_modules'), join(root, 'node_modules'), 'dir')
+  await cp(join(repoRoot(), 'meta.template.ts'), join(root, 'shared.ts'))
+  const shared = await loadConfig(repoRoot(), true)
+  const skills = Object.values(shared.vendors).flatMap(vendor => Object.values(vendor.skills))
+  for (const name of skills) {
+    const dir = join(upstream, 'skills', name)
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, 'SKILL.md'), `---\nname: ${name}\ndescription: Offline fixture.\n---\n`)
+  }
+  await exec('git', ['add', '.'], { cwd: upstream, env })
+  await exec('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'Fixture'], { cwd: upstream, env })
+  const vendor = { source: upstream, skills: Object.fromEntries(skills.map(name => [name, name])) }
+  await writeFile(join(root, 'meta.template.ts'), `export { createLinkTargets, localSkillSources, alwaysOnInstructionSkills } from './shared.ts'\nexport const vendors = { fixtures: ${JSON.stringify(vendor)} }\n`)
+  const cli = async (...args: string[]) => {
+    const result = await exec(process.execPath, ['scripts/skills.ts', ...args], { cwd: root, env }).catch(error => {
+      throw new Error(`${error.stdout}\n${error.stderr}`, { cause: error })
+    })
+    return result.stdout
+  }
+  const destination = (path: string) => join(home, path.slice(2))
+  for (const row of shared.linkTargets) {
+    const path = 'file' in row ? dirname(row.file) : row.dir
+    assert.ok(path.startsWith('~/'))
+    await mkdir(destination(path), { recursive: true })
+  }
+  const external = join(base, 'external')
+  await mkdir(external)
+  const foreign = join(home, '.pi/agent/skills/foreign')
+  await symlink(external, foreign, 'dir')
+  await writeFile(join(external, 'SKILL.md'), 'External installation')
+  assert.match(await cli('init'), /created: meta.ts/)
+  assert.match(await cli('init'), /exists: vendor\/fixtures/)
+  await assert.rejects(cli('update', '--vendor', 'missing'), /Unknown vendor/)
+  await assert.rejects(cli('sync', '--vendor'), /Usage:/)
+  await cli('sync')
+  await cli('sync', '--vendor', 'fixtures')
+  await cli('note', 'reindex')
+  await cli('link')
+  await cli('link')
+  assert.match(await cli('validate'), /Validation passed/)
+  assert.equal(await pathExists(join(root, 'local')), false)
+  assert.deepEqual((await readdir(join(root, 'generated'))).sort(), [...sourceNames(shared), 'agents'].sort())
+  const roles = (await readdir(join(root, 'agents'), { withFileTypes: true })).filter(entry => entry.isDirectory())
+  const hosts = new Set<string>()
+  for (const row of shared.linkTargets) {
+    if (row.kind === 'skill') {
+      const files = await readdir(destination(row.dir))
+      assert.deepEqual(files.filter(name => name !== 'foreign').sort(), [...row.include].sort())
+      assert.ok(shared.agentOnlySkills.every(name => !files.includes(name)))
+    }
+    if (row.kind === 'agent') {
+      hosts.add(row.format)
+      for (const { name } of roles) {
+        const body: string = await readFile(join(destination(row.dir), `${name}.md`), 'utf8')
+        const header: Record<string, unknown> = parse(body.split('---')[1])
+        assert.equal(header.name, name)
+        assert.equal(header.skills, undefined)
+        assert.match(body, /Respect explicit-request triggers/)
+        if (name === 'frontend-engineer') {
+          assert.match(body, /rules\/frontend\/RULES.md/)
+          assert.match(body, /generated\/vue-best-practices\/SKILL.md/)
+          assert.doesNotMatch(body, /generated\/gsap-/)
+        }
+        if (name === 'motion-engineer') assert.match(body, /generated\/gsap-scrolltrigger\/SKILL.md/)
+        if (name === 'backend-engineer') {
+          assert.match(body, /generated\/supabase-postgres-best-practices\/SKILL.md/)
+          assert.match(body, /explicitly request that CLI/)
+          assert.doesNotMatch(body, /generated\/vue/)
+        }
+      }
+    }
+  }
+  assert.deepEqual([...hosts].sort(), ['antigravity', 'claude', 'kimi-code', 'opencode', 'pi'])
+  assert.match(await readFile(join(root, 'generated/agents/INDEX.md'), 'utf8'), /Skip copy-only edits/)
+  await cli('cleanup', '--yes')
+  await cli('unlink')
+  assert.equal(await readlink(foreign), external)
+  assert.equal(await readFile(join(foreign, 'SKILL.md'), 'utf8'), 'External installation')
+  assert.equal(await pathExists(join(home, '.pi/agent/skills/dcr')), false)
+})

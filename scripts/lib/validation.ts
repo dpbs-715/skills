@@ -1,14 +1,17 @@
 import { access, readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
-import { parseDocument } from 'yaml'
+import { validateMetadata } from './skillMetadata.ts'
+import { validateVendors } from './vendorValidation.ts'
 
 import {
   agentOnlySkills as defaultAgentOnlySkills,
   installableSkills as defaultInstallableSkills,
   localSkillSources as defaultLocalSkillSources,
+  vendors as defaultVendors,
 } from './config.ts'
-import { expectedAgentFiles, expectedAgentIndex, GENERATED_AGENT_INDEX, GENERATED_AGENTS_DIR } from './agents.ts'
-import type { DirectorySkillSource, LocalSkillSource } from './metaTypes.ts'
+import { expectedAgentOutput, GENERATED_AGENT_INDEX, GENERATED_AGENTS_DIR } from './agents.ts'
+import { sourceNames } from './skillRegistry.ts'
+import type { DirectorySkillSource, LocalSkillSource, VendorSkillMeta } from './metaTypes.ts'
 import {
   GENERATED_SKILLS_DIR,
   listSkillBundleFiles,
@@ -42,10 +45,18 @@ export type ValidationIssueCode =
   | 'missing-generated-agent'
   | 'stale-generated-agent'
   | 'unexpected-generated-agent'
+  | 'invalid-vendor'
+  | 'unlocked-vendor'
+  | 'dirty-vendor'
+  | 'invalid-sync-info'
+  | 'possible-resource-reference'
+  | 'unexpected-generated-skill'
+  | 'invalid-registration'
   | 'invalid-team'
   | 'invalid-evaluation'
 
 export interface ValidationIssue {
+  severity?: 'warning' | 'error'
   code: ValidationIssueCode
   message: string
   path: string
@@ -60,6 +71,7 @@ export interface ValidationOptions {
   agentOnlySkills?: readonly string[]
   installableSkills?: readonly string[]
   localSkillSources?: readonly LocalSkillSource[]
+  vendors?: Record<string, VendorSkillMeta>
   root?: string
 }
 
@@ -85,7 +97,7 @@ async function validateReferences(
         issues,
         reference.kind === 'backtick' ? 'missing-absolute-path' : 'missing-markdown-reference',
         sourcePath,
-        `Referenced repo path is missing or inaccessible: ${reference.path}`,
+        `Referenced repo path is missing or inaccessible: ${reference.path}; restore the file or correct the source reference and re-link.`,
       )
     }
   }
@@ -169,7 +181,7 @@ async function validateLocalSkillSources(
         issues,
         'missing-document-source',
         source.source,
-        `Missing configured document source: ${source.source}`,
+        `Missing configured document source: ${source.source}. ${source.source === 'knowledge/INDEX.md' ? 'Run pnpm skills note reindex, then pnpm skills link.' : 'Restore the source or correct its registration.'}`,
       )
       continue
     }
@@ -188,6 +200,11 @@ async function validateLocalSkillSources(
 
     const actual = await readFile(generatedPath, 'utf-8')
     await validateReferences(root, generatedRelPath, actual, issues)
+    const directory = join(GENERATED_SKILLS_DIR, source.name)
+    for (const file of await readdir(join(root, directory))) {
+      if (file !== SKILL_FILE && file !== '.DS_Store')
+        addIssue(issues, 'unexpected-generated-resource', join(directory, file), 'Document skills only emit SKILL.md; run pnpm skills link.')
+    }
 
     if (actual !== expected) {
       addIssue(
@@ -236,14 +253,14 @@ async function validateAgentOnlySkills(
   }
 }
 
-async function validateAgents(root: string, issues: ValidationIssue[]): Promise<void> {
+async function validateAgents(root: string, issues: ValidationIssue[], registered: string[]): Promise<void> {
   let expected: Array<{ content: string, path: string }>
   try {
-    expected = (await expectedAgentFiles(root)).map(agent => ({
+    const { files, index } = await expectedAgentOutput(root, registered)
+    expected = files.map(agent => ({
       content: agent.content,
       path: join(GENERATED_AGENTS_DIR, agent.format, `${agent.name}.md`),
     }))
-    const index = await expectedAgentIndex(root)
     if (index !== undefined)
       expected.push({ content: index, path: GENERATED_AGENT_INDEX })
   }
@@ -271,7 +288,7 @@ async function validateAgents(root: string, issues: ValidationIssue[]): Promise<
 
   const entries = await readdir(generatedDir, { recursive: true, withFileTypes: true })
   const actualPaths = entries
-    .filter(entry => (entry.isFile() || entry.isSymbolicLink()) && entry.name.endsWith('.md'))
+    .filter(entry => (entry.isFile() || entry.isSymbolicLink()) && entry.name !== '.DS_Store')
     .map(entry => relative(root, join(entry.parentPath, entry.name)))
     .sort()
   for (const relPath of actualPaths) {
@@ -289,25 +306,9 @@ async function validateTeams(root: string, issues: ValidationIssue[]): Promise<v
   }
 }
 
-function parseFrontmatter(content: string): Record<string, unknown> | undefined {
-  const normalized = content.replaceAll('\r\n', '\n')
-  if (!normalized.startsWith('---\n'))
-    return undefined
-
-  const match = /^---\n([\s\S]*?)\n---[ \t]*(?:\n|$)/.exec(normalized)
-  if (!match)
-    return undefined
-  const document = parseDocument(match[1])
-  if (document.errors.length > 0)
-    throw new Error('Skill frontmatter must be valid YAML with unique keys.')
-  const fields: unknown = document.toJS()
-  if (!fields || typeof fields !== 'object' || Array.isArray(fields))
-    throw new Error('Skill frontmatter must be a YAML mapping.')
-  return fields as Record<string, unknown>
-}
-
 async function validateSkillFrontmatter(
   root: string,
+  expected: Set<string>,
   issues: ValidationIssue[],
 ): Promise<void> {
   const skillsDir = join(root, GENERATED_SKILLS_DIR)
@@ -315,6 +316,12 @@ async function validateSkillFrontmatter(
     return
 
   const entries = await readdir(skillsDir, { withFileTypes: true })
+  for (const entry of entries) {
+    if (!entry.isDirectory() && entry.name !== '.DS_Store')
+      addIssue(issues, 'unexpected-generated-resource', join(GENERATED_SKILLS_DIR, entry.name), 'Unexpected file or link at the bundle root; inspect ownership before removing it.')
+    if (entry.isDirectory() && entry.name.startsWith('.sync-'))
+      addIssue(issues, 'unexpected-generated-resource', join(GENERATED_SKILLS_DIR, entry.name), 'Pending sync or recovery data; check for running operations and recover backups before removal.')
+  }
   const skillDirs = entries
     .filter(entry => entry.isDirectory())
     .map(entry => entry.name)
@@ -323,48 +330,12 @@ async function validateSkillFrontmatter(
   for (const name of skillDirs) {
     const relPath = join(GENERATED_SKILLS_DIR, name, SKILL_FILE)
     const skillPath = join(root, relPath)
-    if (!await pathExists(skillPath))
-      continue
-
-    const content = await readFile(skillPath, 'utf-8')
-    let frontmatter: Record<string, unknown> | undefined
-    try { frontmatter = parseFrontmatter(content) }
-    catch (error) {
-      addIssue(issues, 'invalid-frontmatter', relPath, error instanceof Error ? error.message : String(error))
-      continue
-    }
-    if (!frontmatter) {
-      addIssue(
-        issues,
-        'missing-frontmatter',
-        relPath,
-        `Skill file must start with frontmatter: ${relPath}`,
-      )
-      continue
-    }
-
-    for (const field of ['name', 'description']) {
-      const value = frontmatter[field]
-      if (value === undefined || value === null || value === '') {
-        addIssue(
-          issues,
-          'missing-frontmatter-field',
-          relPath,
-          `Skill frontmatter is missing ${field}: ${relPath}`,
-        )
-      }
-      else if (typeof value !== 'string' || !value.trim()) {
-        addIssue(issues, 'invalid-frontmatter-field', relPath, `Skill frontmatter ${field} must be a non-empty string.`)
-      }
-    }
-    if (typeof frontmatter.name === 'string' && frontmatter.name.trim() && frontmatter.name !== name) {
-      addIssue(
-        issues,
-        'skill-name-mismatch',
-        relPath,
-        `Skill frontmatter name must equal directory name: expected ${name}, got ${frontmatter.name}`,
-      )
-    }
+    if (name === 'agents' || name.startsWith('.sync-')) continue
+    if (!expected.has(name))
+      addIssue(issues, 'unexpected-generated-skill', join(GENERATED_SKILLS_DIR, name), 'No matching registration; preview pnpm skills cleanup and inspect before removal.')
+    if (!await pathExists(skillPath)) continue
+    try { validateMetadata(await readFile(skillPath, 'utf-8'), name, relPath, issues) }
+    catch (error) { addIssue(issues, 'invalid-frontmatter', relPath, `Check the generated entry file: ${error}`) }
   }
 }
 
@@ -373,18 +344,25 @@ export async function validateSkills({
   installableSkills = defaultInstallableSkills,
   localSkillSources = defaultLocalSkillSources,
   root = repoRoot(),
+  vendors = root === repoRoot() ? defaultVendors : {},
 }: ValidationOptions = {}): Promise<ValidationResult> {
   const issues: ValidationIssue[] = []
-
+  const expected = new Set<string>()
+  const names = sourceNames({ localSkillSources, vendors })
+  for (const name of names) {
+    if (expected.has(name)) addIssue(issues, 'invalid-registration', name, 'Duplicate output skill; keep a single source registration.')
+    expected.add(name)
+  }
   await validateLocalSkillSources(root, localSkillSources, issues)
+  await validateVendors(root, vendors, issues)
   await validateInstallableSkills(root, installableSkills, issues)
   await validateAgentOnlySkills(root, agentOnlySkills, issues)
-  await validateSkillFrontmatter(root, issues)
-  await validateAgents(root, issues)
+  await validateSkillFrontmatter(root, expected, issues)
+  await validateAgents(root, issues, names)
   await validateTeams(root, issues)
 
   return {
     issues,
-    ok: issues.length === 0,
+    ok: issues.every(issue => issue.severity === 'warning'),
   }
 }

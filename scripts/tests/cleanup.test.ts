@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -93,6 +93,24 @@ test('cleanup preserves an embedded Git database even when all refs are publishe
   assert.equal(result.submodules[0].status, 'skipped')
   assert.equal(await git(child, 'rev-parse', 'HEAD'), head)
   assert.match(await readFile(join(root, '.gitmodules'), 'utf8'), /vendor\/old/)
+})
+
+test('cleanup never follows a linked output root or deletes external bundles or recovery directories', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'cleanup-links-'))
+  temporaryPaths.push(root)
+  const external = join(root, 'external')
+  const output = join(root, 'generated')
+  const file = join(external, 'foreign/SKILL.md')
+  await mkdir(join(external, 'foreign'), { recursive: true })
+  await writeFile(file, 'External')
+  await symlink(external, output, 'dir')
+  await assert.rejects(cleanup(root), /Refusing to manage a symlink/)
+  await rm(output)
+  await mkdir(join(output, '.sync-recovery'), { recursive: true })
+  await symlink(join(external, 'foreign'), join(output, 'foreign'), 'dir')
+  assert.deepEqual((await cleanup(root)).skills, [])
+  assert.equal(await readFile(file, 'utf8'), 'External')
+  assert.equal(await readFile(join(output, 'foreign/SKILL.md'), 'utf8'), 'External')
 })
 
 test.after(async () => {

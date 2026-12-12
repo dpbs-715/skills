@@ -7,8 +7,9 @@
   Read [workspace integration bindings]({{REPO_ROOT}}/skills/project-init/references/integrations.md)
   for source selection, writes, and explicit migration. Token values never enter
   either binding store.
-- `{{REPO_ROOT}}/local/apifox/credentials.json` owns this checkout's named tokens.
-  This private directory is gitignored and separate from the native CLI's
+- Named tokens, when configured, live in `local/apifox/credentials.json`
+  relative to the skills checkout (`{{REPO_ROOT}}`). This file is not required
+  for installation. Its private directory is gitignored and separate from the native CLI's
   `~/.apifox/config.toml`. The path is anchored to the skills checkout, regardless
   of the current business repository or installed skill symlink.
 - The helper supplies the selected `--project`, `--api-base-url`, and

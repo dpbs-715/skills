@@ -116,7 +116,7 @@ test('restores gitmodules from the index before initializing', async () => {
     ['show', ':.gitmodules'],
     ['ls-files', '--error-unmatch', 'vendor/gsap'],
     ['-C', 'vendor/gsap', 'rev-parse', '--show-toplevel'],
-    ['submodule', 'update', '--init', 'vendor/gsap'],
+    ['submodule', 'update', '--init', '--checkout', '--', 'vendor/gsap'],
   ])
 })
 
@@ -173,7 +173,7 @@ test('initializes registered submodules that are not checked out', async () => {
   assert.deepEqual(calls, [
     ['ls-files', '--error-unmatch', 'vendor/gsap'],
     ['-C', 'vendor/gsap', 'rev-parse', '--show-toplevel'],
-    ['submodule', 'update', '--init', 'vendor/gsap'],
+    ['submodule', 'update', '--init', '--checkout', '--', 'vendor/gsap'],
   ])
 })
 
@@ -201,38 +201,19 @@ test('repairs registered submodules that are missing from the git index', async 
   }])
   assert.deepEqual(calls, [
     ['ls-files', '--error-unmatch', 'vendor/gsap'],
-    ['config', '-f', '.gitmodules', '--remove-section', 'submodule.vendor/gsap'],
-    ['submodule', 'add', '--force', 'https://github.com/greensock/gsap-skills', 'vendor/gsap'],
+    ['submodule', 'add', 'https://github.com/greensock/gsap-skills', 'vendor/gsap'],
   ])
 })
 
-test('sync updates submodules before syncing vendor skills', async () => {
+test('sync rejects unknown names before touching Git and never guesses missing locks', async () => {
   const root = await createTempDir('skills-repo-')
   const { calls, runGit } = createRecordingGit()
-  const syncCalls: string[] = []
-
-  const results = await syncSubmodules({
-    root,
-    runGit,
-    syncVendorSkills: async (options) => {
-      syncCalls.push(options.root ?? '')
-      return [{
-        vendor: 'gsap',
-        sourceSkill: 'gsap-core',
-        outputSkill: 'gsap-core',
-        status: 'synced',
-      }]
-    },
-  })
-
-  assert.deepEqual(calls, [['submodule', 'update', '--init', '--remote', '--merge']])
-  assert.deepEqual(syncCalls, [root])
-  assert.deepEqual(results, [{
-    vendor: 'gsap',
-    sourceSkill: 'gsap-core',
-    outputSkill: 'gsap-core',
-    status: 'synced',
-  }])
+  await assert.rejects(syncSubmodules({ root, runGit, vendors, vendor: 'typo' }), /Unknown vendor: typo/)
+  assert.deepEqual(calls, [])
+  const [result] = await syncSubmodules({ root, runGit, vendors })
+  assert.equal(result.status, 'failed')
+  assert.match(result.message, /gitlink/)
+  assert.deepEqual(calls, [['ls-files', '--stage', '--', 'vendor/gsap']])
 })
 
 test('checks upstream updates for existing projects', async () => {

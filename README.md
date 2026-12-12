@@ -10,10 +10,23 @@ Give a local coding agent the [copyable installation prompt](docs/local-setup-pr
 It covers environment checks, first-time knowledge index creation, existing tool
 configuration, linking, and verification, and includes the repository URL.
 
-Configuration is local: `meta.template.ts` holds the committed defaults and the
-Git-ignored `meta.ts` holds this machine's choices. `pnpm skills init` creates
-`meta.ts` only when it is missing. See [Rendering and linking](docs/linking.md)
-and, when updating an older checkout, [Upgrading local meta.ts](docs/upgrading-local-meta.md).
+Use the Node and pnpm versions in `package.json`. Start with:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm skills init          # creates minimal overrides only if meta.ts is absent
+pnpm skills sync          # offline, from locked submodule commits
+pnpm skills note reindex  # create the private index on a fresh machine
+# Review the selected hosts and permissions before linking.
+pnpm skills link
+pnpm skills validate
+```
+
+`meta.template.ts` declares shared sources; [defaultTargets.ts](scripts/lib/defaultTargets.ts)
+defines the host layouts. Git-ignored `meta.ts` stores only machine-specific
+overrides. Existing full files still load; use `pnpm skills migrate` to preview
+a conversion. See [Rendering and linking](docs/linking.md) and
+[Upgrading local meta.ts](docs/upgrading-local-meta.md).
 
 ## Repository Layout
 
@@ -79,13 +92,15 @@ those rules through managed instructions. See [Rendering and linking](docs/linki
 | --- | --- | --- |
 | [Product manager](agents/product-manager/AGENT.md) | Clarify needs, scope, and acceptance criteria. | [before-you-build](skills/before-you-build/SKILL.md) |
 | [UI designer](agents/ui-designer/AGENT.md) | Design hierarchy, layouts, component states, responsive behavior, and handoff. | `impeccable`, `design-taste-frontend`, `prototype` |
-| [Frontend engineer](agents/frontend-engineer/AGENT.md) | Implement and review frontend components and interactions. | — |
+| [Frontend engineer](agents/frontend-engineer/AGENT.md) | Implement and review components and interactions using the [frontend rules](rules/frontend/RULES.md). | `vue`, `vue-best-practices` |
+| [Backend engineer](agents/backend-engineer/AGENT.md) | Implement and review APIs, services, data access, and background jobs using the [backend rules](rules/backend/RULES.md). | [supabase-postgres-best-practices](https://github.com/supabase/agent-skills/tree/main/skills/supabase-postgres-best-practices) |
 | [Visual artist](agents/visual-artist/AGENT.md) | Create zines, posters, covers, social image sets, portraits, and GIF stickers. | `scenes-gathered-zine-v1-3`, `scene-distillation-zine-v1-3`, [seven Vane image skills](https://github.com/VaneAi888/vane-gpt-image-skills) |
 | [Three.js engineer](agents/threejs-engineer/AGENT.md) | Build and verify Three.js scenes, animation, and interaction. | `threejs-fundamentals`, `threejs-interaction`, `threejs-animation` |
 | [Motion engineer](agents/motion-engineer/AGENT.md) | Implement GSAP motion, timelines, scrolling, and framework integration. | `gsap-core`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-frameworks`, `gsap-react` |
 
-Role-only skills are rendered for their roles but kept out of global skill
-directories. Unlinked names come from vendor submodules that appear after
+The union of `agentOnlySkills` in the role manifests determines which skills
+are rendered but kept out of global skill directories. Register the source
+once; no separate role-only list is required. Unlinked names come from vendor submodules that appear after
 `pnpm skills init`. `team-workflow` assembles a team per task; there are no
 saved team templates. See [Roles and teams](docs/roles-and-teams.md).
 
@@ -116,15 +131,22 @@ arguments for this list.
 pnpm skills status    # show configured skills, their roles, and submodule state
 pnpm skills link      # render sources and install skills, rules, roles, and config entries
 pnpm skills unlink    # remove links and managed sections created by this repo
-pnpm skills sync      # update submodules, then sync vendored skills into generated/
-pnpm skills init      # create local meta.ts if missing, then initialize vendor submodules
+pnpm skills init      # create missing overrides and initialize vendor submodules
+pnpm skills migrate   # preview legacy overrides; --write backs up and replaces meta.ts
+pnpm skills sync      # render locked vendor skills; optional --vendor <name>
+pnpm skills update    # fetch, fast-forward, render and stage gitlinks; optional --vendor <name>
 pnpm skills check     # fetch submodules and report upstream updates
 pnpm skills cleanup   # report unused submodules/generated skills (pass --yes to remove)
-pnpm skills validate  # validate local sources, generated skills, and metadata
+pnpm skills validate  # read-only checks of sources, packages, locks, references and roles
 pnpm skills note      # manage private knowledge notes (list, reindex, add)
 pnpm skills feedback  # enable, disable, check, or save private local skill feedback
 pnpm skills project   # discover related repositories and manage private workspace maps
 ```
+
+For one dependency use `pnpm skills sync --vendor supabase-agent-skills` or,
+only when upgrading, `pnpm skills update --vendor supabase-agent-skills`.
+The parent Git index is the lock. Review staged gitlinks after `update`; it
+does not commit or push. See [vendor maintenance](docs/maintenance.md#vendored-skills).
 
 Code checks: `pnpm test`, `pnpm lint`, `pnpm typecheck`.
 
@@ -135,7 +157,7 @@ Code checks: `pnpm test`, `pnpm lint`, `pnpm typecheck`.
 - [Roles and teams](docs/roles-and-teams.md): role manifests, per-host rendering, routing, team templates.
 - [Integrations](docs/integrations.md): project workspaces, bindings, ZenTao, PostgreSQL, Apifox, server ops.
 - [Maintenance](docs/maintenance.md): conventions, vendored skills, validation, cleanup, notes, feedback.
-- [Upgrading local meta.ts](docs/upgrading-local-meta.md): merging new template defaults.
+- [Upgrading local meta.ts](docs/upgrading-local-meta.md): inheritance, migration preview, backup and recovery.
 - [Antigravity compatibility](docs/antigravity.md): paths, role format, and verification.
 - [Skill evaluations](docs/skill-evaluations.md): fixture checks vs. model behavior evaluations.
 - [AGENTS.md](AGENTS.md): maintenance notes for agents editing this repository.

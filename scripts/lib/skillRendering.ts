@@ -3,7 +3,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
 import { localSkillSources as defaultLocalSkillSources } from './config.ts'
 import type { DocumentSkillSource, LocalSkillSource } from './metaTypes.ts'
-import { pathExists, repoRoot } from './utils.ts'
+import { assertOwnedDirectory, pathExists, repoRoot } from './utils.ts'
 
 export const REPO_ROOT_TOKEN = '{{REPO_ROOT}}'
 
@@ -133,6 +133,7 @@ export async function renderLocalSkillSources({
   root = repoRoot(),
   localSkillSources = defaultLocalSkillSources,
 }: RenderLocalSkillSourcesOptions = {}): Promise<string[]> {
+  await assertOwnedDirectory(join(root, GENERATED_SKILLS_DIR))
   const rendered: string[] = []
 
   for (const source of localSkillSources) {

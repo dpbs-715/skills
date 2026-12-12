@@ -22,7 +22,8 @@ import type { LocalSkillSource, VendorSkillMeta } from '../lib/metaTypes.ts'
 import { GENERATED_AGENTS_DIR } from '../lib/agents.ts'
 import { GENERATED_SKILLS_DIR } from '../lib/skillRendering.ts'
 import { isRepoPath } from '../lib/markdownReferences.ts'
-import { isDirectoryNonEmpty, listDirectories, pathExists, repoRoot } from '../lib/utils.ts'
+import { assertOwnedDirectory, isDirectoryNonEmpty, listDirectories, pathExists, repoRoot } from '../lib/utils.ts'
+import { sourceNames } from '../lib/skillRegistry.ts'
 
 export interface CleanupResult {
   skills: Array<{ name: string, status: 'removed' | 'would-remove' }>
@@ -36,28 +37,6 @@ interface CleanupOptions {
   runGit?: RunGit
   vendors?: Record<string, VendorSkillMeta>
   yes?: boolean
-}
-
-function expectedSkillNames({
-  installableSkills = defaultInstallableSkills,
-  localSkillSources = defaultLocalSkillSources,
-  vendors = defaultVendors,
-}: {
-  installableSkills?: readonly string[]
-  localSkillSources?: readonly LocalSkillSource[]
-  vendors?: Record<string, VendorSkillMeta>
-}): Set<string> {
-  const expected = new Set<string>([
-    ...localSkillSources.map(source => source.name),
-    ...installableSkills,
-  ])
-
-  for (const vendor of Object.values(vendors)) {
-    for (const outputSkill of Object.values(vendor.skills))
-      expected.add(outputSkill)
-  }
-
-  return expected
 }
 
 async function removalBlocker(root: string, path: string, runGit: RunGit): Promise<string | undefined> {
@@ -94,6 +73,8 @@ export async function cleanupUnusedEntries({
   vendors = defaultVendors,
   yes = false,
 }: CleanupOptions = {}): Promise<CleanupResult> {
+  await assertOwnedDirectory(join(root, GENERATED_SKILLS_DIR))
+  await assertOwnedDirectory(join(root, 'vendor'))
   const projects = getProjects({ vendors })
   const expectedSubmodulePaths = new Set(projects.map(project => project.path))
   const existingSubmodulePaths = await getExistingSubmodulePaths(root)
@@ -101,11 +82,11 @@ export async function cleanupUnusedEntries({
     isManagedSubmodulePath(path) && !expectedSubmodulePaths.has(path),
   )
 
-  const expectedSkills = expectedSkillNames({ installableSkills, localSkillSources, vendors })
+  const expectedSkills = new Set([...installableSkills, ...sourceNames({ localSkillSources, vendors })])
   const existingSkills = await listDirectories(join(root, GENERATED_SKILLS_DIR))
   // Role outputs share generated/ with skill bundles and are managed by the agent renderer.
   const extraSkills = existingSkills.filter(name =>
-    join(GENERATED_SKILLS_DIR, name) !== GENERATED_AGENTS_DIR && !expectedSkills.has(name),
+    !name.startsWith('.') && join(GENERATED_SKILLS_DIR, name) !== GENERATED_AGENTS_DIR && !expectedSkills.has(name),
   )
 
   const results: CleanupResult = {

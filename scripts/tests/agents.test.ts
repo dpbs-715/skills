@@ -4,14 +4,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
-import { agentOnlySkills, installableSkills, linkTargets, localSkillSources } from '../../meta.template.ts'
+import { loadConfig } from '../lib/config.ts'
 import { cleanupUnusedEntries } from '../commands/cleanup.ts'
 import { linkAll, unlinkAll } from '../commands/link.ts'
 import { createAgentLinks, removeAgentLinks, renderAgents } from '../lib/agents.ts'
 import { validateSkills } from '../lib/validation.ts'
 import { repoRoot } from '../lib/utils.ts'
 
-async function fixture(): Promise<string> {
+const { agentOnlySkills, installableSkills, linkTargets, localSkillSources } = await loadConfig(repoRoot(), true)
+
+async function fixture(skills: string[] = []): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), 'skills-agents-'))
   await mkdir(join(root, 'agents', 'reviewer'), { recursive: true })
   await mkdir(join(root, 'rules', 'engineering'), { recursive: true })
@@ -21,13 +23,13 @@ async function fixture(): Promise<string> {
     name: 'reviewer',
     description: 'Reviews assigned changes.',
     rules: ['rules/engineering/RULES.md'],
-    skills: ['dcr'],
+    skills,
   }))
   return root
 }
 
 test('renders native agent definitions from one source', async () => {
-  const root = await fixture()
+  const root = await fixture(['dcr'])
   try {
     assert.deepEqual(await renderAgents(root), ['reviewer'])
     const claude = await readFile(join(root, 'generated/agents/claude/reviewer.md'), 'utf8')
@@ -41,9 +43,10 @@ test('renders native agent definitions from one source', async () => {
       assert.match(content, /Review the assigned change/)
       assert.match(content, /rules\/engineering\/RULES\.md/)
       assert.match(content, /dcr/)
-      assert.doesNotMatch(content, /On-demand skills/)
+      assert.match(content, /On-demand skills/)
+      assert.match(content, /generated\/dcr\/SKILL\.md/)
+      assert.doesNotMatch(content.split('---')[1], /^skills:/m)
     }
-    assert.match(claude, /skills:\n {2}- dcr/)
     assert.match(opencode, /mode: subagent/)
     assert.doesNotMatch(kimi, /mode: subagent/)
     assert.match(antigravity, /subagent: true\nmainAgent: false/)
@@ -222,6 +225,25 @@ test('rejects unknown skills in a role', async () => {
   finally {
     await rm(root, { recursive: true, force: true })
   }
+})
+
+test('invalid rule references and misspelled capability declarations fail before replacing role files', async () => {
+  const root = await fixture()
+  try {
+    await renderAgents(root)
+    const path = join(root, 'agents/reviewer/agent.json')
+    const index = join(root, 'generated/agents/INDEX.md')
+    const original = await readFile(index)
+    const manifest = JSON.parse(await readFile(path, 'utf8'))
+    for (const change of [{ rules: ['rules/missing.md'] }, { rules: ['rules/../agents/reviewer/AGENT.md'] }, { agentOnlySkill: ['dcr'] }]) {
+      await writeFile(path, JSON.stringify({ ...manifest, ...change }))
+      await assert.rejects(renderAgents(root), /reviewer\/agent.json/)
+      assert.deepEqual(await readFile(index), original)
+      const result = await validateSkills({ root, localSkillSources: [], agentOnlySkills: [], installableSkills: [] })
+      assert.ok(result.issues.some(issue => issue.code === 'invalid-agent'))
+    }
+  }
+  finally { await rm(root, { force: true, recursive: true }) }
 })
 
 test('validation reports stale generated role files', async () => {

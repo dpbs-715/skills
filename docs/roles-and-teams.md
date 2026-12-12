@@ -4,31 +4,54 @@
 
 Each role lives in `agents/<name>/`:
 
-- `AGENT.md` holds the role's mission and handoff instructions.
-- `agent.json` declares the matching `name`, a delegation `description`,
-  applicable `rules/` Markdown paths, skill names from `installableSkills`
-  (`skills`), and optional `agentOnlySkills`.
+- `agent.json` declares the matching `name`, selection criteria and exclusions
+  in `description`, applicable `rules/` Markdown paths, shared `skills`, and
+  optional `agentOnlySkills`.
+- `AGENT.md` owns the mission, collaboration boundaries, skill selection and
+  handoff. Put durable constraints in `rules/<area>/RULES.md` and concrete
+  task procedures in `SKILL.md`. Do not repeat rules in the role body.
 
 Skills remain shared packages; a role lists the ones it normally uses. The list
 is not a security boundary on tools that expose every installed skill to agents.
-Repository workflow operations such as commits, pushes, and pull requests are
-handled by the lead agent rather than assigned to `frontend-engineer`.
+The lead agent handles repository workflow operations such as commits, pushes,
+and pull requests.
+
+The [frontend engineer](../agents/frontend-engineer/AGENT.md) follows the
+[frontend rules](../rules/frontend/RULES.md) for reuse, submission guards,
+loading, confirmation, recovery and flow verification. Vue component API work
+can use `vue`; component typing and review can use `vue-best-practices`.
+A GSAP request goes to the motion engineer, who selects the relevant timeline,
+scroll or framework guidance. Routine copy-only edits need neither role.
+
+The [backend engineer](../agents/backend-engineer/AGENT.md) follows the
+[backend rules](../rules/backend/RULES.md) alongside the shared engineering and
+problem-solving rules. It uses `dcr` for diff reviews and the role-only
+`supabase-postgres-best-practices` for PostgreSQL design and diagnostics.
+Reading that guidance requires no database connection. The `apifox` and `psql`
+skills retain their own triggers and project access requirements.
 
 Keep role selection criteria and useful exclusions in `agent.json`'s
 `description`; automatic routing reads them from the generated index.
 
 ## Role-Only Skills
 
-A skill used only by a role is registered in `agentOnlySkills` in `meta.ts` and
-in that role's `agentOnlySkills` list. Local sources stay under `skills/` and
-are declared in `localSkillSources`; third-party sources are declared in
-`vendors` and synced from `vendor/`. Both are rendered under `generated/` for
-the role to read but omitted from every tool's general skill directory and from
-Claude's `skills` preload field. This is discovery scoping, not filesystem
-access control.
+Register a source once under `localSkillSources` or `vendors` in
+`meta.template.ts`. A skill is globally eligible by default. To restrict its
+discovery, list the name in `agentOnlySkills` on each owning role. The registry
+takes the union across manifests; sharing one role-only skill among several
+roles is supported. Do not also put the name in `skills`, even in another role.
+Unknown names, duplicate list entries, mixed scopes and invalid rule paths fail
+validation. Removing the last role-only declaration makes a registered source
+globally eligible again; review that change before linking. This is discovery
+scoping, not filesystem access control.
 
-In the defaults, `before-you-build` belongs to `product-manager`, and the
-selected visual design, zine, Three.js, and GSAP skills belong to the matching
+To add a role, create its two files, reference the existing rules and sources,
+run `pnpm skills sync --vendor <name>` for any newly enabled vendor, then run
+`pnpm skills link` and `pnpm skills validate`. There is no separate role catalog.
+
+In the defaults, `before-you-build` belongs to `product-manager`, and `vue` and
+`vue-best-practices` belong to `frontend-engineer`. The selected visual
+design, zine, Three.js, and GSAP skills belong to the matching
 specialist roles. A rule may also route the lead agent to a role-only skill by
 path: the engineering rules do this for `before-you-build` when product demand,
 value, or adoption is uncertain, without requiring delegation.
@@ -43,15 +66,18 @@ links it into the native agent directory of each configured host. Edit
 
 | Tool | Agent destination | Notes |
 | --- | --- | --- |
-| Claude Code | `~/.claude/agents` | The manifest's `skills` are preloaded through Claude's native `skills` field. |
+| Claude Code | `~/.claude/agents` | Omits the native `skills` field to avoid unconditional preloading. |
 | Kimi Code | `~/.kimi-code/agents` | Uses the shared Markdown agent definition. |
 | OpenCode | `~/.config/opencode/agents` | Rendered with `mode: subagent`. |
 | Pi | `~/.pi/agent/agents` | Requires a Pi subagent extension that reads this directory; Pi does not activate roles from files alone. |
 | Antigravity | `~/.gemini/config/agents` | Rendered with `subagent: true` and `mainAgent: false`; the body lists explicit paths to role skills instead of assuming Claude-style preloading. No model, tool allowlist, or execution-policy override is installed. See [Antigravity compatibility](antigravity.md#native-role-format). |
 
-Every rendered role links to its shared rules and agent-only skills.
-Antigravity also links to ordinary role skills by path. Other hosts list them
-by name, and Claude Code preloads them through its native `skills` field. No Codex native role files are generated.
+Every format includes paths to rule entries and on-demand skill bundles. The
+body instructs the agent to reuse loaded entries, follow only relevant topics
+and respect explicit-request restrictions. For example, PostgreSQL plan review
+can read the best-practices package without running `psql`; ordinary backend
+tasks do not request `psql` or Apifox. Codex uses the index and role sources,
+not native role files. The tests verify files and links, not model decisions.
 
 ## Role Index and Routing
 

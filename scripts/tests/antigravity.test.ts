@@ -5,11 +5,12 @@ import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { parse } from 'yaml'
 
-import { linkTargets } from '../../meta.template.ts'
+import { loadConfig } from '../lib/config.ts'
 import { linkAll, unlinkAll } from '../commands/link.ts'
 import type { LinkTarget } from '../lib/metaTypes.ts'
 import { pathExists, repoRoot } from '../lib/utils.ts'
 
+const { linkTargets } = await loadConfig(repoRoot(), true)
 const antigravityTargets = linkTargets.filter(target => 'file' in target
   ? target.file.startsWith('~/.gemini/')
   : target.dir.startsWith('~/.gemini/config/'))

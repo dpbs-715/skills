@@ -4,11 +4,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
-import { linkTargets, localSkillSources } from '../../meta.template.ts'
+import { loadConfig } from '../lib/config.ts'
 import { linkAll, unlinkAll } from '../commands/link.ts'
 import { ensureMarkdownSection, removeMarkdownSections } from '../lib/markdownInstructions.ts'
 import type { MarkdownSectionTarget } from '../lib/metaTypes.ts'
 
+const { linkTargets, localSkillSources } = await loadConfig(undefined, true)
 const temporaryPaths: string[] = []
 
 async function fixture() {

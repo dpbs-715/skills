@@ -52,12 +52,12 @@ test('local config takes precedence and failures do not silently use the templat
   }
 })
 
-test('initialization copies the template once and preserves local customization', async () => {
+test('initialization creates minimal overrides once and preserves local customization', async () => {
   const root = await fixture()
   try {
     const results = await Promise.all([initConfig(root), initConfig(root)])
     assert.deepEqual(results.sort(), ['created', 'exists'])
-    assert.equal(await readFile(join(root, 'meta.ts'), 'utf8'), defaults)
+    assert.match(await readFile(join(root, 'meta.ts'), 'utf8'), /export default \{\} satisfies LocalMeta/)
 
     const custom = defaults.replace('template-skill', 'local-skill')
     await writeFile(join(root, 'meta.ts'), custom)
@@ -88,7 +88,7 @@ test('a fresh checkout can run help and read-only discovery before initializing 
 
     const init = await execFileAsync(process.execPath, [cli, 'init'], { cwd: root })
     assert.match(init.stdout, /created: meta\.ts/)
-    assert.equal(await readFile(join(root, 'meta.ts'), 'utf8'), defaults)
+    assert.match(await readFile(join(root, 'meta.ts'), 'utf8'), /export default \{\} satisfies LocalMeta/)
   }
   finally {
     await rm(root, { recursive: true, force: true })

@@ -1,0 +1,17 @@
+{
+  "name": "backend-engineer",
+  "description": "Designs, implements, diagnoses, and reviews server-side APIs, business rules, authorization, database queries and migrations, transactions, background jobs, and message consumers. Use for API contract changes or when a failure needs tracing through the service or data layer. Skip client-only API consumption, routine data lookups, and host administration.",
+  "rules": [
+    "rules/engineering/RULES.md",
+    "rules/problem-solving/RULES.md",
+    "rules/backend/RULES.md"
+  ],
+  "skills": [
+    "dcr",
+    "apifox",
+    "psql"
+  ],
+  "agentOnlySkills": [
+    "supabase-postgres-best-practices"
+  ]
+}

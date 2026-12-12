@@ -203,7 +203,7 @@ description: Use when testing validation.
   })
 
   assert.equal(result.ok, false)
-  assert.deepEqual(issueCodes(result), ['missing-frontmatter', 'skill-name-mismatch'])
+  assert.deepEqual(issueCodes(result), ['missing-frontmatter', 'skill-name-mismatch', 'unexpected-generated-skill', 'unexpected-generated-skill'])
 })
 
 test('rejects malformed YAML, duplicate keys, non-mappings, and non-string fields', async () => {
@@ -218,21 +218,36 @@ test('rejects malformed YAML, duplicate keys, non-mappings, and non-string field
     const root = await createTempDir('skills-validate-')
     await writeRepoFile(root, 'generated/sample/SKILL.md', `---\n${frontmatter}\n---\n`)
     const result = await validateSkills({ root, localSkillSources: [], installableSkills: [], agentOnlySkills: [] })
-    assert.deepEqual(issueCodes(result), [code], frontmatter)
+    assert.deepEqual(issueCodes(result), [code, 'unexpected-generated-skill'], frontmatter)
   }
 })
 
 test('accepts folded YAML descriptions and safely renders punctuation in document metadata', async () => {
   const root = await createTempDir('skills-validate-')
-  await writeRepoFile(root, 'generated/sample/SKILL.md', '---\nname: sample\ndescription: >-\n  Multi-line description:\n  second line.\n---\n')
+  await writeRepoFile(root, 'skills/sample/SKILL.md', '---\nname: sample\ndescription: >-\n  Multi-line description:\n  second line.\n---\n')
   const source: LocalSkillSource = {
     kind: 'document', name: 'document', source: 'rules/entry.md', title: 'Entry',
     description: 'Use when testing: "quoted" metadata.', shortDescription: 'Short: description', instructions: [],
   }
   await writeRepoFile(root, source.source, '# Entry\n')
-  await renderLocalSkillSources({ root, localSkillSources: [source] })
-  const result = await validateSkills({ root, localSkillSources: [source], installableSkills: [], agentOnlySkills: [] })
+  const localSkillSources: LocalSkillSource[] = [source, { kind: 'directory', name: 'sample', path: 'skills/sample' }]
+  await renderLocalSkillSources({ root, localSkillSources })
+  const result = await validateSkills({ root, localSkillSources, installableSkills: [], agentOnlySkills: [] })
   assert.deepEqual(result, { issues: [], ok: true })
+})
+
+test('reports loose generated files and stale contents in document packages', async () => {
+  const root = await createTempDir('skills-validate-')
+  const source: LocalSkillSource = {
+    kind: 'document', name: 'document', title: 'Entry', source: 'rules/entry.md', description: 'Test.', instructions: [],
+  }
+  await writeRepoFile(root, source.source, '# Entry\n')
+  await renderLocalSkillSources({ root, localSkillSources: [source] })
+  await writeRepoFile(root, 'generated/old.md', 'stale')
+  await writeRepoFile(root, 'generated/document/old.txt', 'stale')
+  const result = await validateSkills({ root, localSkillSources: [source], agentOnlySkills: [], installableSkills: ['document'] })
+  assert.deepEqual(result.issues.map(issue => issue.path).sort(), ['generated/document/old.txt', 'generated/old.md'])
+  assert.equal(result.ok, false)
 })
 
 test('reports missing inline and reference-style Markdown destinations in both bundles', async () => {

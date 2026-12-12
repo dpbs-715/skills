@@ -1,99 +1,104 @@
 # Upgrading a Local `meta.ts`
 
-`meta.ts` is private to each checkout and is never overwritten by
-`pnpm skills init` or by template updates. When `meta.template.ts` gains new
-defaults, merge the parts you want into your local file, then run
-`pnpm skills link`. This page collects one-off migration notes. For what each
-setting does, see [Rendering and linking](linking.md).
+A fresh installation needs only `pnpm skills init`. It writes a Git-ignored
+`meta.ts` with `export default {} satisfies LocalMeta` if the file is absent.
+Do not copy `meta.template.ts`. See [Rendering and linking](linking.md) for
+override syntax and host destinations.
 
-A quick way to find what changed:
+## Existing installations
+
+Full legacy files with named exports still work. The loader derives overrides
+in memory; it never rewrites the file during `init`, `status`, `sync`, `link`
+or `validate`. An invalid file is an error, not a reason to install defaults.
+
+1. If your old revision still tracks `meta.ts`, save it outside the checkout
+   before updating. Keep a copy of the old **shared** `meta.template.ts` too
+   if available. Restore the private file after switching to the new revision.
+2. Preview from this checkout:
+
+   ```bash
+   pnpm skills migrate
+   # Optional: compare to the shared template from the original installation.
+   pnpm skills migrate --base ./local/old-template.ts
+   ```
+
+   Use only trusted TypeScript: the loader evaluates these modules. The preview
+   prints the proposed local file and inherited additions without writing. Keep
+   the output private. Check host selections, custom directories, exclusions,
+   vendor mappings and permission rows **before** running `init` or `link`.
+3. Apply only after review, repeating `--base` if used for the preview:
+
+   ```bash
+   pnpm skills migrate --write
+   # Or: pnpm skills migrate --base ./local/old-template.ts --write
+   ```
+
+   The command resolves the new settings, checks that they survive serialization,
+   saves the original bytes under `local/meta-backups/`, then replaces the file
+   by rename. It refuses symlinked files and backup directories. Repeating the
+   command on a default-export override file is a no-op. Custom TypeScript logic
+   is captured as **current values**, not as executable expressions or comments.
+   For dynamic choices, keep the old file or port the logic manually.
+4. Check `pnpm skills status`. Run `pnpm skills init`, `pnpm skills sync`,
+   `pnpm skills link`, then `pnpm skills validate`. Use `pnpm skills note reindex`
+   before `link` if `knowledge/INDEX.md` is absent. Never use `update` merely
+   to refresh a checkout; it deliberately changes the dependency locks.
+
+### Detecting additions and exclusions
+
+- The old source names and `Skill` values identify names that the installation
+  knew about. A registered skill omitted from `installableSkills` stays out of
+  global links. An omitted name known to a selected default skill directory
+  stays excluded there. Explicitly empty lists stay empty.
+- Names not known to the old file are inherited as additions. If a user erased
+  **all** traces of a source, the file alone cannot distinguish that from an
+  older installation. Supply the previous shared template with `--base` to
+  identify removals, or set explicit exclusions in the override file. The base
+  is used for migration only; it is not consulted on each ordinary command.
+- A legacy host subset stays a subset. Matching rows become default target keys;
+  custom paths, permission rows and custom lists that cannot be represented as
+  default selections stay literal. Convert a literal directory row to `from`
+  if it should inherit future skills. A customized vendor entry replaces that
+  vendor as a unit. Check old copied descriptions and vendor mappings in the
+  preview: without a historical baseline, differences are treated as local.
+- Role-only membership now comes from `agents/*/agent.json`. The Vue, GSAP,
+  design, visual-artist, Three.js and PostgreSQL packages need no extra local
+  role-only list. Remove obsolete local mappings, such as retired design
+  vendors, only after checking for local work. Preview `pnpm skills cleanup`.
+
+### Recovery
+
+On a migration error the original stays in place. If a later check fails,
+keep any intervening edits separately, copy the exact backup printed by the
+command back to `meta.ts`, and check `pnpm skills status` again:
 
 ```bash
-git diff <old-revision> -- meta.template.ts
-diff meta.template.ts meta.ts
+cp 'local/meta-backups/meta-<id>.ts.bak' meta.ts  # replace with the reported backup path
 ```
 
-## Revisions That Tracked `meta.ts`
-
-Older revisions committed `meta.ts`. Before pulling past that change, back up
-the file outside the checkout, then restore it afterward as your local
-configuration.
-
-## Adding a New Local Skill
-
-For a directory skill such as `server-ops`, add its key to the `Skill` const
-object and its entry to `localSkillSources` if absent, for example:
-
-```ts
-ServerOps: 'server-ops',
-// ...
-{ kind: 'directory', name: Skill.ServerOps, path: 'skills/server-ops' },
-```
-
-The shared defaults already include `server-ops`. Its private inventory
-(`local/server-ops/servers.yaml`) stays outside generated skill bundles.
-
-## UI Designer Skills
-
-`impeccable`, `design-taste-frontend`, and `prototype` use the upstream submodules
-configured in `meta.template.ts`. Copy their `Skill`, `vendors`, and
-`agentOnlySkills` entries as needed. Remove the old `localSkillSources` entries
-pointing into `vendor/ui-designer-skills/`, the `wshobson-agents` vendor entry,
-and any remaining registrations for `frontend-design` and
-`visual-design-foundations`. Run `pnpm skills init`,
-`pnpm skills sync`, and `pnpm skills link` to refresh the role bundles. Run
-`pnpm skills cleanup` to preview removal of retired bundles and submodules.
-
-## Visual Artist Skills
-
-The visual artist role now uses the seven skills from `vane-gpt-image-skills`.
-Merge their `Skill` keys, the vendor entry, and their `agentOnlySkills`
-entries from the template into an older `meta.ts`. Then run `pnpm skills init`,
-`pnpm skills sync`, and `pnpm skills link`.
-
-## Skill Feedback
-
-Copy the `SkillFeedback` key in `Skill` and the `skill-feedback` document source
-from `meta.template.ts`, then add the settings for your hosts:
-
-- **Codex, Pi, and Antigravity:** copy their `skill-feedback` markdown-section
-  rows and add `Skill.SkillFeedback` to `contextRuleSkills` (or your equivalent
-  filter). This keeps the rule out of ordinary skill directories, including
-  `~/.agents/skills`, because it already loads through global instructions.
-- **Claude Code and OpenCode:** add `Skill.SkillFeedback` to
-  `alwaysOnInstructionSkills` so the rule loads automatically.
-
-Then enable collection if you want it; see [Maintenance](maintenance.md#skill-feedback).
+Restoring `meta.ts` does not undo links, staged gitlinks or previous host JSON
+changes. If changing hosts, unlink the old selection first and back up the host
+configuration files. `unlink` does not remove JSON settings.
 
 ## Antigravity
 
-Preserve unrelated targets and add the Antigravity rows listed in
-[Antigravity compatibility](antigravity.md#local-configuration): four
-`~/.gemini/GEMINI.md` markdown sections, the `~/.gemini/config/skills` skill row,
-the `~/.gemini/config/agents` agent row, and the `config.json` json-array row.
-
-If the existing Antigravity row includes `read_file({{REPO_ROOT}})`, replace its
-`include` list with the four directory grants from the template and run
-`pnpm skills link`. In the App's permission settings, remove the old
-`read_file(<absolute checkout path>)` grant. Verify that the four directory
-grants remain and that the checkout root is absent. Both `link` and `unlink`
-preserve existing JSON array entries.
+The default desktop grants cover `skills/`, `agents/`, `rules/`, and `generated/`.
+Migration keeps custom grants. If an old row grants `read_file({{REPO_ROOT}})`,
+review [the current host layout](antigravity.md#local-configuration) before
+switching to it. Remove a previously installed checkout-wide grant manually in
+the App after verifying the four narrower grants. Linking is additive.
 
 ## OpenCode
 
-The template configures two OpenCode configuration entries in addition to
-the skill, rule, and agent directories: the `instructions` json-array row and
-the `permission.external_directory` json-object row in
-`~/.config/opencode/opencode.json`. Before copying the json-object row, check
-your existing `opencode.json`: it sets `'*': 'ask'` and replaces any different
-value already stored under those keys. `unlink` does not remove these entries.
+Review `permission.external_directory` before enabling the OpenCode JSON object
+row. It sets `'*': 'ask'` and replaces existing values for configured keys.
+`unlink` does not remove those entries. See [link targets](linking.md#link-targets).
 
 ## Apifox Credentials
 
-Apifox tokens now live in this checkout's `local/apifox/credentials.json`. The
-former `~/.config/apifox-skills/credentials.json` location is no longer read
-automatically and requires an explicit migration; see the
-[connection contract](../skills/apifox-init/references/connection.md). The
-previous upstream Apifox submodule was replaced by the local `apifox` and
-`apifox-init` skills. If an old `meta.ts` still declares it under `vendors`,
-remove that entry; `pnpm skills cleanup` then reports the leftover submodule.
+Apifox tokens are optional and live in this checkout's `local/apifox/credentials.json`.
+The old `~/.config/apifox-skills/credentials.json` location is not read automatically.
+Follow the [connection contract](../skills/apifox-init/references/connection.md)
+for explicit migration. The old upstream Apifox submodule was replaced by the
+local `apifox` and `apifox-init` skills. Configuration migration never moves
+credentials, changes project bindings or contacts these services.

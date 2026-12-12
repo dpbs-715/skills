@@ -48,7 +48,7 @@ connected. Agents must still check applicable nested project instructions.
 
 ## What This Repository Installs
 
-`meta.template.ts` keeps existing hosts and adds Antigravity:
+The [shared host layouts](../scripts/lib/defaultTargets.ts) include Antigravity:
 
 - Four managed sections in `~/.gemini/GEMINI.md`: the full communication rules
   and short entries for role routing, project discovery, and skill feedback.
@@ -99,13 +99,14 @@ particular product version exposes a working delegation tool.
 
 ## Local Configuration
 
-An existing `meta.ts` is never replaced with the template. To add Antigravity,
-preserve existing unrelated targets and add:
+The default installation already includes these rows. If `meta.ts` selects a
+subset of destinations, use the [target keys](linking.md#configuration-metatemplatets-and-metats)
+in that selection, or append them with `addTargets` without duplicating rows:
 
-1. The four `markdown-section` rows for `~/.gemini/GEMINI.md`.
-2. The `skill` row for `~/.gemini/config/skills`.
-3. The `agent` row for `~/.gemini/config/agents` with `format: 'antigravity'`.
-4. The `json-array` row for the desktop permission grants in `~/.gemini/config/config.json`.
+1. `~/.gemini/GEMINI.md#communication-rules`, `~/.gemini/GEMINI.md#agent-routing`, `~/.gemini/GEMINI.md#project-workspaces`, and `~/.gemini/GEMINI.md#skill-feedback`.
+2. `~/.gemini/config/skills`.
+3. `~/.gemini/config/agents`.
+4. `~/.gemini/config/config.json#userSettings.globalPermissionGrants.allow` for the desktop grants.
 
 No Gemini CLI-specific targets are needed. Removing a host format from rendering
 does not delete that tool's own files or third-party installations outside this

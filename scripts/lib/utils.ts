@@ -27,12 +27,18 @@ export async function pathExists(path: string): Promise<boolean> {
   }
 }
 
-export async function execFileText(command: string, args: string[], cwd: string): Promise<string> {
+export async function execFileText(command: string, args: string[], cwd: string, env?: NodeJS.ProcessEnv): Promise<string> {
   const { stdout } = await execFileAsync(command, args, {
     cwd,
+    env,
     encoding: 'utf-8',
   })
   return stdout.trim()
+}
+
+export async function assertOwnedDirectory(path: string): Promise<void> {
+  if (await pathExists(path) && !(await lstat(path)).isDirectory())
+    throw new Error(`Refusing to manage a symlink or non-directory: ${path}`)
 }
 
 export async function listDirectories(path: string): Promise<string[]> {

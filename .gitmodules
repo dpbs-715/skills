@@ -22,3 +22,12 @@
 [submodule "vendor/taste-skill"]
 	path = vendor/taste-skill
 	url = https://github.com/Leonxlnx/taste-skill.git
+[submodule "vendor/antfu-skills"]
+	path = vendor/antfu-skills
+	url = https://github.com/antfu/skills.git
+[submodule "vendor/vuejs-ai-skills"]
+	path = vendor/vuejs-ai-skills
+	url = https://github.com/vuejs-ai/skills.git
+[submodule "vendor/supabase-agent-skills"]
+	path = vendor/supabase-agent-skills
+	url = https://github.com/supabase/agent-skills.git

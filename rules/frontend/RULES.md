@@ -1,0 +1,19 @@
+# Frontend Engineering
+
+Apply the checks that match the affected user flow. Follow the project's framework, accessibility conventions, and shared engineering rules.
+
+## Components and Styles
+
+- Before building or styling interactive UI, search existing components and CSS class families for the same pattern, including option cards, questionnaires, modals, forms, notices, and buttons. Reuse or extend existing variants and design tokens.
+- When the affected area has duplicate components or styles, compare their callers, states, and layout constraints. Consolidate equivalent behavior at the nearest shared owner. Keep genuine differences explicit and verify existing callers; avoid unrelated rewrites.
+
+## Submission and Recovery
+
+- For controls that change backend state, execute a command, or submit a decision, guard the action synchronously before dispatch. Route clicks, keyboard submission, and other entry points through the same guard.
+- Show loading feedback immediately on the triggering control. Lock competing actions on the same form or surface, not unrelated work. Keep pending and disabled states accessible.
+- Distinguish acceptance from completion. If a response only acknowledges a request, keep it pending until a matching event or snapshot confirms the transition. A stale response must not complete a newer operation. Do not rely on a timer or an unconditional request-finally block.
+- On explicit rejection or failure, release the guard promptly, preserve recoverable input, show the error, and allow retry. If the result is unknown, reconcile it with the authoritative state before repeating a potentially completed write.
+
+## Verification
+
+Exercise the affected flow from input through its visible and persisted result. Check rapid repeated activation, pending feedback, competing controls, success, failure and retry. For asynchronous completion, also check delayed confirmation and stale events. Verify affected callers of shared UI. Report any paths that could not be exercised.

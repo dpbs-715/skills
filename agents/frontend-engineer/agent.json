@@ -3,9 +3,15 @@
   "description": "Implements and reviews frontend features, page interactions, and state handling. Use when adding or changing reusable UI components, submission or loading states, or shared component styles. Skip copy-only edits and trivial one-line visual tweaks. Product scope, visual direction, GSAP motion, and Three.js scenes have specialist roles.",
   "rules": [
     "rules/engineering/RULES.md",
-    "rules/problem-solving/RULES.md"
+    "rules/problem-solving/RULES.md",
+    "rules/frontend/RULES.md"
   ],
   "skills": [
+    "create-page-desc",
     "dcr"
+  ],
+  "agentOnlySkills": [
+    "vue",
+    "vue-best-practices"
   ]
 }

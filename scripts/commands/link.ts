@@ -1,7 +1,6 @@
 import { dirname, isAbsolute, relative, sep } from 'node:path'
 
 import {
-  alwaysOnInstructionSkills as defaultAlwaysOnInstructionSkills,
   localSkillSources as defaultLocalSkillSources,
   linkTargets as defaultLinkTargets,
 } from '../lib/config.ts'
@@ -23,7 +22,6 @@ import { homePath, type LinkResult } from '../lib/symlink.ts'
 import { pathExists, repoRoot } from '../lib/utils.ts'
 
 interface OrchestrateOptions {
-  alwaysOnInstructionSkills?: readonly string[]
   localSkillSources?: readonly LocalSkillSource[]
   root?: string
   targets?: readonly LinkTarget[]
@@ -60,7 +58,6 @@ function resolveJsonObjectEntries(
  * linking below skips re-rendering.
  */
 export async function linkAll({
-  alwaysOnInstructionSkills = defaultAlwaysOnInstructionSkills,
   localSkillSources = defaultLocalSkillSources,
   root = repoRoot(),
   targets = defaultLinkTargets,
@@ -126,10 +123,7 @@ export async function linkAll({
     if (!await pathExists(dirname(dir)))
       continue
     results.push(...await createInstructionLinks({
-      instructions: resolveRenderedInstructionSources(
-        localSkillSources,
-        target.include.length > 0 ? target.include : alwaysOnInstructionSkills,
-      ),
+      instructions: resolveRenderedInstructionSources(localSkillSources, target.include),
       root,
       targets: [dir],
     }))

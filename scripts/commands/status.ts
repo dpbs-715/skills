@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { extname, join, relative, resolve } from 'node:path'
 
 import {
+  agentOnlySkills as defaultAgentOnlySkills,
   installableSkills as defaultInstallableSkills,
   localSkillSources as defaultLocalSkillSources,
   vendors as defaultVendors,
@@ -13,7 +14,7 @@ import { GENERATED_SKILLS_DIR } from '../lib/skillRendering.ts'
 import { isRepoPath, localMarkdownReferences } from '../lib/markdownReferences.ts'
 import { isDirectoryNonEmpty, pathExists, repoRoot } from '../lib/utils.ts'
 
-export type SkillRole = 'local' | 'installable' | 'vendor'
+export type SkillRole = 'local' | 'installable' | 'vendor' | 'agent-only'
 
 export interface SkillStatus {
   estimatedTokens: number | null
@@ -42,13 +43,14 @@ export interface TokenEstimate {
 }
 
 interface StatusOptions {
+  agentOnlySkills?: readonly string[]
   installableSkills?: readonly string[]
   localSkillSources?: readonly LocalSkillSource[]
   root?: string
   vendors?: Record<string, VendorSkillMeta>
 }
 
-const SKILL_ROLE_ORDER: SkillRole[] = ['local', 'installable', 'vendor']
+const SKILL_ROLE_ORDER: SkillRole[] = ['local', 'installable', 'vendor', 'agent-only']
 const LARGEST_TOKEN_ESTIMATE_COUNT = 3
 const COUNTED_SOURCE_DIRS = ['rules', 'skills']
 const TEXT_FILE_EXTENSIONS = new Set([
@@ -164,16 +166,17 @@ async function estimateSourceTokens(root: string, source: LocalSkillSource): Pro
 }
 
 /**
- * Read-only inventory of what `meta.ts` configures versus what is actually on
+ * Read-only inventory of the effective configuration versus what is actually on
  * disk: which skills are expected (and why), whether each generated bundle is
  * present, estimated token size for tracked source content under skills/ and
- * rules/, any generated skill directories not declared in `meta.ts`, and the
+ * rules/, undeclared generated skill directories, and the
  * checkout state of configured submodules. Drives `pnpm skills status`.
  */
 export async function collectStatus({
   installableSkills = defaultInstallableSkills,
   localSkillSources = defaultLocalSkillSources,
   root = repoRoot(),
+  agentOnlySkills = root === repoRoot() ? defaultAgentOnlySkills : [],
   vendors = defaultVendors,
 }: StatusOptions = {}): Promise<RepoStatus> {
   const roles = new Map<string, Set<SkillRole>>()
@@ -187,6 +190,8 @@ export async function collectStatus({
     addRole(source.name, 'local')
   for (const name of installableSkills)
     addRole(name, 'installable')
+  for (const name of agentOnlySkills)
+    addRole(name, 'agent-only')
   for (const vendor of Object.values(vendors)) {
     for (const outputSkill of Object.values(vendor.skills))
       addRole(outputSkill, 'vendor')
@@ -241,7 +246,7 @@ export async function collectStatus({
 function printStatus(status: RepoStatus): void {
   console.log('Skills:')
   if (status.skills.length === 0) {
-    console.log('  (none configured in meta.ts)')
+    console.log('  (none configured)')
   }
   else {
     for (const skill of status.skills) {
@@ -252,7 +257,7 @@ function printStatus(status: RepoStatus): void {
   }
 
   if (status.extraSkills.length > 0) {
-    console.log(`\nUntracked generated skills (in ${GENERATED_SKILLS_DIR}/ but not declared in meta.ts):`)
+    console.log(`\nUndeclared generated skills in ${GENERATED_SKILLS_DIR}/:`)
     for (const name of status.extraSkills)
       console.log(`  ${name}`)
   }

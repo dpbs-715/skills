@@ -3,34 +3,33 @@
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
-import { run as runCheck } from './commands/check.ts'
-import { run as runCleanup } from './commands/cleanup.ts'
-import { run as runFeedback } from './commands/feedback.ts'
-import { run as runInit } from './commands/init.ts'
-import { runLink, runUnlink } from './commands/link.ts'
-import { run as runNote } from './commands/note.ts'
-import { run as runProject } from './commands/project.ts'
-import { run as runStatus } from './commands/status.ts'
-import { run as runSync } from './commands/sync.ts'
-import { run as runValidate } from './commands/validate.ts'
-
 interface Command {
   summary: string
   run: (args: string[]) => Promise<void>
 }
 
+// Keep help, recovery and read-only workspace discovery independent of the installed role catalog.
 const COMMANDS: Record<string, Command> = {
-  status: { summary: 'Show configured skills, their roles, and submodule state', run: runStatus },
-  link: { summary: 'Symlink configured skills into local agent skill directories', run: runLink },
-  unlink: { summary: 'Remove skill symlinks created by this repo', run: runUnlink },
-  sync: { summary: 'Update submodules, then sync vendored skills into generated/', run: runSync },
-  init: { summary: 'Create local meta.ts if missing, then initialize vendor submodules', run: runInit },
-  check: { summary: 'Fetch submodules and report upstream updates', run: runCheck },
-  cleanup: { summary: 'Report unused submodules and generated skills; pass --yes to remove', run: runCleanup },
-  validate: { summary: 'Validate local sources, generated skills, and skill metadata', run: runValidate },
-  note: { summary: 'Manage private knowledge notes: list, reindex, or add', run: runNote },
-  feedback: { summary: 'Control and save private local skill feedback', run: runFeedback },
-  project: { summary: 'Discover related repositories and manage local workspace maps', run: runProject },
+  status: { summary: 'Show configured skills, their roles, and submodule state', run: noArgs(async () => (await import('./commands/status.ts')).run()) },
+  init: { summary: 'Create local overrides if missing and initialize vendor submodules', run: noArgs(async () => (await import('./commands/init.ts')).run()) },
+  migrate: { summary: 'Preview legacy meta.ts migration [--base <old-template.ts>] [--write to back up and apply]', run: async args => (await import('./commands/migrate.ts')).run(args) },
+  sync: { summary: 'Render locked submodule versions offline [--vendor <name>]', run: async args => (await import('./commands/sync.ts')).run(args) },
+  update: { summary: 'Fetch, fast-forward, sync and stage updated gitlinks [--vendor <name>]', run: async args => (await import('./commands/sync.ts')).run(args, 'update') },
+  link: { summary: 'Render local skills and roles; install configured links [--target <dir>]', run: async args => (await import('./commands/link.ts')).runLink(args) },
+  unlink: { summary: 'Remove owned links and managed sections [--target <dir>]', run: async args => (await import('./commands/link.ts')).runUnlink(args) },
+  check: { summary: 'Fetch submodules and report upstream updates', run: noArgs(async () => (await import('./commands/check.ts')).run()) },
+  cleanup: { summary: 'Report unused submodules and generated skills; pass --yes to remove', run: async args => (await import('./commands/cleanup.ts')).run(args) },
+  validate: { summary: 'Check sources, locked vendor bundles, roles and generated files (read-only)', run: async args => (await import('./commands/validate.ts')).run(args) },
+  note: { summary: 'Manage private knowledge notes: list, reindex, or add', run: async args => (await import('./commands/note.ts')).run(args) },
+  feedback: { summary: 'Control and save private local skill feedback', run: async args => (await import('./commands/feedback.ts')).run(args) },
+  project: { summary: 'Discover related repositories and manage local workspace maps', run: async args => (await import('./commands/project.ts')).run(args) },
+}
+
+function noArgs(run: () => Promise<void>): Command['run'] {
+  return args => {
+    if (args.length) throw new Error(`Unknown argument: ${args[0]}`)
+    return run()
+  }
 }
 
 function printHelp(): void {
@@ -41,29 +40,28 @@ function printHelp(): void {
   console.log(`Usage: pnpm skills <command>\n\nCommands:\n${lines}\n`)
 }
 
-async function main(argv = process.argv.slice(2)): Promise<void> {
-  const name = argv.find(arg => !arg.startsWith('-'))
-
+async function main([name, ...args] = process.argv.slice(2)): Promise<void> {
   if (!name || name === 'help' || name === '--help' || name === '-h') {
     printHelp()
     return
   }
-
-  const command = COMMANDS[name]
-  if (!command) {
+  if (!Object.hasOwn(COMMANDS, name)) {
     console.error(`Unknown command: ${name}`)
     printHelp()
     process.exitCode = 1
     return
   }
-
-  const index = argv.indexOf(name)
-  await command.run([...argv.slice(0, index), ...argv.slice(index + 1)])
+  const command = COMMANDS[name]
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log(`pnpm skills ${name}: ${command.summary}`)
+    return
+  }
+  await command.run(args)
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   main().catch((error) => {
     console.error(error instanceof Error ? error.message : error)
-    process.exit(1)
+    process.exitCode = 1
   })
 }

@@ -39,7 +39,6 @@ test('syncs configured vendor skills into the generated directory', async () => 
   const results = await syncVendorSkills({
     root,
     vendors,
-    date: '2026-06-05',
     resolveGitSha: async () => 'abc123',
   })
 
@@ -58,7 +57,6 @@ test('syncs configured vendor skills into the generated directory', async () => 
 - **Source:** \`vendor/gsap/skills/gsap-core\`
 - **Repository:** https://github.com/greensock/gsap-skills
 - **Git SHA:** \`abc123\`
-- **Synced:** 2026-06-05
 `)
 })
 
@@ -160,12 +158,8 @@ test('reports configured skills that are missing from an existing vendor', async
 
   const results = await syncVendorSkills({ root, vendors })
 
-  assert.deepEqual(results, [{
-    vendor: 'gsap',
-    sourceSkill: 'gsap-core',
-    outputSkill: 'gsap-core',
-    status: 'missing-skill',
-  }])
+  assert.equal(results[0].status, 'missing-skill')
+  assert.match(results[0].reason ?? '', /gsap-core/)
 })
 
 test('rejects duplicate output skill mappings before copying', async () => {

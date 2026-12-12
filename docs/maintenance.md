@@ -17,7 +17,10 @@ how sources are installed into agent tools, see [Rendering and linking](linking.
 - Rules delivered through global context (`agent-routing`,
   `project-workspaces`, `skill-feedback`) also have a short `ENTRY.md` that is
   written into managed instruction sections.
-- Write maintained skill and rule instructions in English.
+- Write maintained skill, rule and role instructions in English. Add a directory
+  source with `directory('my-skill')` in `meta.template.ts`. Only add an
+  `agentOnlySkills` entry to an owning manifest if the bundle is role-only.
+  Run `pnpm skills link` and `pnpm skills validate`.
 
 Communication preferences live in
 [rules/communication/RULES.md](../rules/communication/RULES.md). Codex, Pi, and
@@ -29,40 +32,64 @@ surrounding user instructions.
 
 ## Vendored Skills
 
-This repository follows the same broad pattern as `antfu/skills` for upstream
-projects that maintain their own skills:
-
-1. Declare the upstream repository and the skills to copy in `meta.ts` under
-   `vendors`. The source directory defaults to `skills/`; set `skillsDir` for
-   another layout, such as `.well-known/agent-skills/`.
-2. Run `pnpm skills init` to add missing submodules under `vendor/<name>`.
-3. Run `pnpm skills sync` to update the submodules and copy the selected skills
-   into `generated/`, then `pnpm skills link`.
-
-```bash
-pnpm skills init
-pnpm skills sync
-pnpm skills link
-```
-
-You can also add a submodule yourself, declare its skills under `vendors`, and
-sync:
+1. Register the repository URL and package mappings under `vendors` in
+   `meta.template.ts`. Use `skills('one', 'two')` for matching directory and
+   output names or a `sourcePath: outputName` mapping. `skillsDir` defaults to
+   `skills/`. Set it for other layouts such as `.well-known/agent-skills/`.
+2. `pnpm skills init` initializes missing checkouts. For a new registration it
+   runs `git submodule add` under `vendor/<name>`; review `.gitmodules` and the
+   new gitlink. Existing checkouts and private overrides are left in place.
+3. `pnpm skills sync` publishes the locked packages. `pnpm skills link` then
+   renders local packages and roles and installs the selected links. No command
+   in this installation sequence follows upstream branch tips for existing pins.
 
 ```bash
-git submodule add https://github.com/greensock/gsap-skills.git vendor/gsap-skills
-pnpm skills sync
-pnpm skills link
+pnpm skills sync                                  # all configured sources
+pnpm skills sync --vendor supabase-agent-skills    # one source, all its packages
+pnpm skills check                                 # network: report available updates
+pnpm skills update --vendor supabase-agent-skills  # network: upgrade only this source
+# pnpm skills update                              # deliberate upgrade of all sources
+pnpm skills validate
+git diff --cached --submodule=short -- vendor/
 ```
 
-`sync` updates vendor submodules before copying; it does not simply use the
-commits pinned by the main repository. Each synced skill in `generated/` gets a
-`SYNC.md` with the upstream path, repository URL, Git SHA, and sync date. Do not
-edit synced skill directories by hand; update the vendor submodule and re-run
-`pnpm skills sync`. `pnpm skills check` fetches submodules and reports upstream
-updates.
+The lock is the parent Git **index** entry (mode `160000`), including staged
+changes. Inspect it with `git ls-files --stage -- vendor/<name>`. `sync` does
+not fetch, merge, or stage. If necessary it detaches the checkout at the local
+pin without moving the previous branch. Missing objects or unpublished commits
+that would be left behind stop that source. Save local work before reconciling
+pins, then use `git submodule update --init --checkout -- vendor/<name>` if the
+pinned commit is not available locally. Do not use force.
 
-The sync copies selected packages with their assets, along with the upstream
-license and `NOTICE.md` when present. For a skill at the repository root,
+`update` requires HEAD to match the pin. It fetches `origin`, resolves the
+configured branch or default remote branch, and accepts only fast-forwards.
+It prints the old and new SHA, publishes the packages and stages **only** the
+changed gitlink. Review that change; nothing commits or pushes it. `sync` now
+uses the new pin. To discard an unwanted upgrade, first inspect existing staged
+work and deliberately restore the previous gitlink before re-syncing.
+
+Both modes refuse tracked, untracked or ignored changes. In a sparse checkout,
+include the complete selected packages and root attribution files. A clean Git
+status alone does not establish that the sparse selection contains them.
+`sync` and `validate` disable lazy Git fetches, including in partial clones.
+A missing required file or invalid entry metadata stops publication before
+replacing the last good bundles. Each vendor is processed independently.
+A failed operation reports the cause, attempts to
+restore any replaced bundles and previous checkout, continues with other
+sources, and exits nonzero. Inspect any reported recovery directory. Successful
+sources are not rolled back; fetch may have updated remote-tracking refs.
+Use `--vendor` with the **vendor key**, not an output skill name. Unknown names
+and malformed selectors fail rather than falling back to a full run.
+
+`SYNC.md` records the source path, configured repository URL and Git SHA, with
+no wall-clock timestamp. The validator accepts the older date line when the
+provenance matches. Never edit `generated/` or upstream packages to resolve
+validation errors.
+
+The sync copies regular package files and any top-level `LICENSE` and `NOTICE`
+files (including `.txt` and `.md` forms). Package-specific statements are
+retained alongside conflicting upstream ones. Package symlinks and special files
+are rejected instead of silently following them. For a skill at the repository root,
 set `skillsDir` to `.`, map `.` to the skill name, and list its top-level
 package entries in `rootSkillFiles`, including `SKILL.md`. Map sibling skills
 by their repository-relative paths. The Vane sticker skill uses the package
@@ -78,11 +105,15 @@ fetches the pinned engine on first use.
   configuration: which skills are configured and why, whether each generated
   bundle exists in `generated/`, undeclared generated skill directories, and
   submodule checkout state.
-- `pnpm skills validate` checks that configured local sources, generated skills
-  and agents, team dependencies, skill frontmatter (parsed as YAML), local
-  Markdown link destinations, evaluation fixtures, and repo-local absolute
-  references are consistent. See [Skill evaluations](skill-evaluations.md) for
-  the difference between fixture checks and model behavior evaluations.
+- `pnpm skills validate` is read-only. It checks sources, role registration and
+  generated roles, teams, YAML metadata, local Markdown destinations, evaluation
+  fixtures and repository-local absolute references. For vendored skills it
+  checks HEAD against the gitlink, local changes, `SYNC.md`, attribution and all
+  regular files including references, scripts and binary assets. Missing, stale
+  and undeclared outputs are errors. An unresolved inline example such as a
+  client-provided asset is a warning, not proof of a broken Markdown link.
+  Errors exit nonzero; warnings alone do not. No network or repair is performed.
+  See [Skill evaluations](skill-evaluations.md) for fixture vs. runtime checks.
 - `pnpm skills cleanup` reports unused vendor submodules and undeclared
   generated skill directories; `--yes` removes them. Cleanup skips a vendor
   checkout with local changes (including ignored files), commits not reachable
