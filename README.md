@@ -49,6 +49,7 @@ a conversion. See [Rendering and linking](docs/linking.md) and
 | --- | --- |
 | [apifox](skills/apifox/SKILL.md) | Work with APIs, branches, imports/exports, and tests in explicitly bound Apifox projects. |
 | [apifox-init](skills/apifox-init/SKILL.md) | Bind projects to local credential aliases and keep tokens in the private credential store. |
+| [askflow](vendor/askflow/skills/askflow/SKILL.md) | Prepare questionnaires, compare replies, and track decisions with the [AskFlow CLI](docs/maintenance.md#askflow-cli). |
 | [commit](skills/commit/SKILL.md) | Create focused commits with Conventional Commit messages. |
 | [cpush](skills/cpush/SKILL.md) | Commit and push through the existing commit and push workflows. |
 | [create-issues](skills/create-issues/SKILL.md) | Create GitHub or GitLab issues and associated branches. |

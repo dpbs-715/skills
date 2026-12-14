@@ -99,6 +99,27 @@ Impeccable uses the generated
 `.agents/skills/impeccable` package from its upstream repository. Its launcher
 fetches the pinned engine on first use.
 
+### AskFlow CLI
+
+The generated [AskFlow skill](../vendor/askflow/skills/askflow/SKILL.md) calls
+`askflow` on PATH. Use Node.js 24 or newer and a separate
+[AskFlow checkout](https://github.com/dpbs-715/AskFlow) for the CLI. Installing
+dependencies inside `vendor/askflow` leaves ignored files that block sync.
+
+From the separate checkout, install dependencies and link the executable into
+a directory on PATH. This example assumes `~/.local/bin` is on PATH. Keep the
+checkout in place while using the link.
+
+```sh
+pnpm install --frozen-lockfile
+mkdir -p "$HOME/.local/bin"
+ln -s "$PWD/apps/cli/src/main.ts" "$HOME/.local/bin/askflow"
+askflow validate "$PWD/examples/purchase-review.json"
+```
+
+Local validation and preview work offline. For remote reviews, follow the
+[AskFlow setup instructions](../vendor/askflow/README.md#skill-and-cli).
+
 ## Status, Validation, and Cleanup
 
 - `pnpm skills status` shows the live view derived from the effective

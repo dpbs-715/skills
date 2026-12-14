@@ -103,6 +103,10 @@ function skills(...names: string[]): Record<string, string> {
 }
 
 export const vendors: Record<string, VendorSkillMeta> = {
+  askflow: {
+    source: 'https://github.com/dpbs-715/AskFlow.git',
+    skills: skills('askflow'),
+  },
   'typesafe-ai-skills': {
     source: 'https://github.com/typesafe-ai/skills.git',
     skills: skills('typesafe-ai'),

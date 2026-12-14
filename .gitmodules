@@ -31,3 +31,6 @@
 [submodule "vendor/supabase-agent-skills"]
 	path = vendor/supabase-agent-skills
 	url = https://github.com/supabase/agent-skills.git
+[submodule "vendor/askflow"]
+	path = vendor/askflow
+	url = https://github.com/dpbs-715/AskFlow.git
