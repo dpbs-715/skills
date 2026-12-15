@@ -135,10 +135,11 @@ server permissions, and sudo policy own actual access control.
 
 ## Report the outcome
 
-Before closing the task, add any newly verified, reusable scripts or notes to
-[the selected host's private runbook](references/inventory.md#per-host-runbooks).
-Skip the update if there is nothing new to reuse or local writes are not
-allowed. Report any local paths updated.
+Update [the selected host's private runbook](references/inventory.md#per-host-runbooks)
+only when a verified finding changes how to handle future work or a specific
+release needs a record. Merge guidance in place. Keep release history out of
+the README. Routine checks and repeated successes need no file changes.
+Respect local write restrictions and report any paths updated.
 
 Lead with the finding or completed operation. Include the selected alias and
 environment, relevant evidence and time window, changes made, verification,

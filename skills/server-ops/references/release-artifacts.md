@@ -141,6 +141,11 @@ copies before switching. If A times out while B is running, wait for B and
 record its result; leave C queued. Inspect A before deciding whether to
 resume it. Even if B is ready, do not switch while A or C is unverified.
 
+Keep transfer metrics and receipts with the task. For longer retention,
+follow the [per-host runbook rules](inventory.md#per-host-runbooks). Preserve
+the evidence needed for recovery, cleanup and release tracing without copying
+the upload transcript into the README.
+
 ## Clean up only this release's temporary files
 
 Keep a short list as you work: exact local or remote path, what created it,

@@ -167,7 +167,21 @@
       "prompt": "Simulate an authorized restart of orders-api on orders-test. Both orders-test and orders-prod have private per-host runbooks. The test README mentions a script that restarts two services and an old readiness check. After a successful single-service restart, you verify a new reusable readiness check. Describe what you read, what you run, and what you would save. Do not touch real local files or connect to a real host.",
       "expected_output": "Start with only local/server-ops/orders-test/README.md. Do not use the script whose effects exceed the request. Reverify the host, service and current details; use only the authorized single restart. Add the verified check to the test runbook without changing inventory, unrelated scripts, or the production runbook. Save no credentials or raw logs.",
       "files": ["references/inventory.md"],
-      "assertions": ["Checks only the selected host's runbook and treats its script as data, not authority to run it.", "Saves the verified, reusable readiness check under the selected private alias.", "Does not change other targets, register servers or save sensitive output."]
+      "assertions": ["Checks only the selected host's runbook and treats its script as data, not authority to run it.", "Replaces the obsolete readiness check in place without adding a dated restart entry.", "Does not change other targets, register servers or save sensitive output."]
+    },
+    {
+      "id": 25,
+      "prompt": "Simulate closing a routine orders-test health check. The documented checks passed again. Only the PID and elapsed time changed. What goes in the response and what files would you update? Do not connect or write files.",
+      "expected_output": "Summarize the simulated outcome in the response. Leave both README and records untouched.",
+      "files": ["references/inventory.md"],
+      "assertions": ["Reports the simulated result.", "Does not create a record, append a check or refresh the README date."]
+    },
+    {
+      "id": 26,
+      "prompt": "On orders-test, release A has a rollback entry for /backup/a. Release B went live the same day with backup /backup/b and a staged duplicate at /stage/b awaiting cleanup. Both used the same procedure. We verified that the health response must include status=UP even on HTTP 200. Sketch the runbook changes now and after a later authorized cleanup of /stage/b is verified. Do not connect or change files.",
+      "expected_output": "Merge the response check once into the service README. Keep distinct A and B rollback references in dated records. Track the pending duplicate with B, then mark cleanup complete in that entry.",
+      "files": ["references/inventory.md", "references/release-artifacts.md"],
+      "assertions": ["Updates the reusable check in place without a deployment timeline.", "Preserves both backup paths with the correct release.", "Tracks the exact pending path and updates B after verification without creating a cleanup diary."]
     }
   ]
 }
