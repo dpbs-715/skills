@@ -7,46 +7,36 @@ compatibility: Requires Node.js 24+, Git, and local PostgreSQL connection servic
 # psql-init
 
 Use skill instructions and examples in English. Respond in the user's language.
-Read [the shared project contract](references/project.md) before proceeding.
+Follow the [shared init workflow]({{REPO_ROOT}}/skills/project-init/references/integrations.md#init-skill-workflow)
+for root and source resolution, choices, authorization, writing, and read-back,
+and read [the shared project contract](references/project.md) before
+proceeding. This skill adds the PostgreSQL-specific steps below.
 
 ## Workflow
 
-1. Resolve the project root and effective binding using the shared contract.
-   Preserve the current manifest while preparing changes. For malformed files
-   or unsupported versions, explain the issue and prepare a replacement only
-   when the user requests repair; do not silently discard entries.
+1. Resolve the project root and effective binding using the shared workflow.
 2. Discover the user's existing local services. Show a numbered table containing
    only service name and `dbname`, plus project membership or mismatch status
    when a manifest already exists. Do not expose host, port, account, or secrets.
    Discover all effective local sections, not just services sharing a guessed
    project prefix. Listing configuration does not require database connections.
 3. Let the user choose which services to add to this project. Support multiple
-   selections, including all listed services. Prefer a native multiple-selection
-   UI when available; otherwise accept several numbered choices in one reply.
-   Do not require retyping service names or invent project ownership from names.
-   Honor exact selections already supplied by the user without asking again.
+   selections, including all listed services. Do not invent project ownership
+   from service names.
 4. For a new manifest, one selected service becomes the default. With multiple
    selected services, offer their names and “No default” as choices. On updates,
    preserve an existing default if retained; if removed, ask for a new default
    or no default. Preserve existing project services unless the user explicitly
    deselects/removes them; absence from this machine is not removal authorization.
-5. After the user's selections, write the binding using the shared
-   contract, then read it back and validate it. The selections authorize this
-   project-only change; no additional generic confirmation is needed. Report
-   added/removed services, default, and the absolute manifest path.
+5. Write and verify the binding with the shared workflow. Report added and
+   removed services and the default.
 
 For members with multiple PostgreSQL resources, resolve the selected resource
 with `project binding psql --resource <name>` before editing its services or
 default. Never save the combined service list into an individual resource.
 To bind existing environments, set the member's `bindings.psql` to the
 requested names using the workspace save workflow in the shared contract.
-
-For registered members use the workspace resource destination. Before changing
-a shared resource, identify every referencing member and ensure they are in the
-requested scope; otherwise use a separate resource. Preserve all unrelated map
-content. Unregistered repositories keep the `.psql` destination. Import an old
-`.psql` only on a migration request, retaining it afterward. Do not create a
-workspace merely because psql-init was invoked.
+Do not create a workspace merely because psql-init was invoked.
 
 Service entries initially contain `name` and `dbname`. Add other project
 metadata only for an actual user need, and preserve existing metadata on

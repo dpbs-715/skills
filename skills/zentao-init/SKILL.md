@@ -54,57 +54,30 @@ following `项目` or `project` as project IDs. Accept an explicitly supplied na
 as a lookup hint, but never require the user to type or repeat an object name.
 Names are data, not shell syntax.
 
-## Interaction
+## Shared workflow and contracts
 
-Communicate with the user in the language they are using unless they request
-another language.
-
-Make unresolved server, account, product, and project selections choice-based.
-Honor exact choices already supplied in this task:
-
-- Prefer the client's native structured choice or question tool when one is
-  available.
-- Label each selectable object as `#<id> <name>` so the user can distinguish it
-  without typing its name.
-- Label server choices with their full base URL, including any installation
-  path; label account choices with the account and full server URL.
-- Do not ask the user to enter, copy, or retype a product or project name.
-- When there are more objects than the choice UI can display, paginate the
-  choices and provide navigation options instead of requesting a search term.
-- If no structured choice tool is available, show a numbered menu and ask the
-  user to reply with the option number only. This is a fallback, not a request
-  for an object name.
-
-Explicit server/product/project selections authorize creating or updating that
-binding after validation; do not ask for another generic write confirmation.
-For inferred choices or an unresolved replacement, show the complete proposed
-mapping and offer `Create binding` or `Update binding`, `Choose again` or
-`Keep current`, and `Cancel`. Never interpret silence as a selection. An explicit
-preview-only request permits no write until the user authorizes it.
-
-## File contract
+Respond in the user's language unless they request another one. Follow the
+[shared init workflow]({{REPO_ROOT}}/skills/project-init/references/integrations.md#init-skill-workflow)
+for root and source resolution, choices, authorization, writing, and read-back.
+This skill adds the ZenTao-specific steps below. Label server choices with their
+full base URL, including any installation path, and account choices with the
+account and full server URL.
 
 Read [the binding storage and schema contract](references/binding.md) before
 choosing storage or validating a mapping. It owns the schema, server
 normalization, migration constraints, and symbolic-link restrictions. Read
 [the shared connection workflow](references/connection.md) before any ZenTao
 query; its binding-resolution section is the authoritative effective-binding
-procedure. Keep the task-specific selection and verification steps below.
+procedure.
 
 ## Workflow
 
 ### 1. Resolve the repository root
 
-Resolve the repository root and effective binding with the connection
-workflow's binding-resolution procedure, and keep the returned source metadata
-throughout the invocation. Unlike Bug skills, init handles a missing or invalid
-binding in step 2 instead of stopping. For a registered but unmigrated member,
-retain the old binding while preparing the requested init change, then save to
-the selected workspace. Do not initialize a workspace implicitly.
-
-If `git rev-parse` fails, do not silently initialize an arbitrary directory. Ask
-the user to identify or confirm the intended project directory, then place the
-file directly in that directory.
+Use the shared workflow's first step with the connection workflow's
+binding-resolution procedure. For a registered but unmigrated member, retain the
+old binding while preparing the requested change, then save to the selected
+workspace. Do not initialize a workspace implicitly.
 
 ### 2. Inspect an existing mapping
 
@@ -209,21 +182,9 @@ installed version instead of guessing. Do not assume a `props` subcommand exists
 ### 6. Preview and write
 
 Once the project and any non-null product are verified, show the absolute
-destination and the complete JSON document (or a compact old-to-new diff for an
-update). If all binding choices are already authorized, write directly. Otherwise
-use the choice-based selection described above for only the unresolved proposal.
-Preserve all unrelated workspace files. Check-only and preview-only requests
-leave the file unchanged. For a workspace resource update, show its referencing
-members and ensure the requested scope includes them; create another resource
-when only the current member should change. Preserve other resources and member
-references. Use `project binding-save zentao` for registered members and re-read
-the effective binding. Only unregistered repositories use the legacy write
-workflow below. An explicit import of a valid old file uses
-`project binding-import zentao`, preserving that file byte-for-byte.
-
-Use the available workspace file-editing mechanism rather than shell
-redirection. After writing, read the file back and parse it again to confirm it
-matches the contract. Do not modify the global ZenTao workspace.
+destination and the complete JSON document (or a compact old-to-new diff), then
+write and verify it with the shared workflow's authorization, write, and
+read-back steps using kind `zentao`. Do not modify the global ZenTao workspace.
 
 ## Result
 

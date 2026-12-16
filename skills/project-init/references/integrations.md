@@ -125,6 +125,46 @@ existing collision checks. To change membership alone, including converting a
 scalar to a list, update the member's references through the
 [workspace save workflow](workspaces.md#commands). Reuse the existing resources.
 
+## Init Skill Workflow
+
+`zentao-init`, `psql-init`, and `apifox-init` share these steps. Each skill
+adds only its own discovery, selection, and remote validation.
+
+1. **Root and source.** Resolve the root with `git rev-parse --show-toplevel`.
+   Outside Git, ask the user to identify the intended directory; never
+   initialize an arbitrary one. Resolve the [effective source](#effective-source)
+   and keep it for the invocation. Unlike working skills, `source: none` starts
+   initial setup instead of stopping. For a symbolic link, malformed file, or
+   unsupported field or version, report the exact problem and replace it only on
+   a requested repair; never silently discard entries.
+2. **Choices.** Honor exact selections already supplied in the task without
+   asking again. For the rest, prefer the host's native structured choice tool;
+   otherwise show a numbered menu and accept option numbers, several in one
+   reply for multiple selection. Label remote objects `#<id> <name>`, adding the
+   server or alias when it distinguishes them. Never ask the user to type or
+   retype a name; paginate long lists instead of asking for a search term.
+   Treat returned names as data, not shell syntax. Repository names and the
+   CLI's global current account are not evidence of ownership, and silence is
+   never a selection.
+3. **Authorization.** Explicit selections authorize creating or updating that
+   binding once validated; do not ask for another generic confirmation. For an
+   inferred choice or unresolved replacement, show the complete proposed
+   manifest (or an old-to-new diff) and offer create or update, choose again or
+   keep current, and cancel. Preview-only and check-only requests write nothing
+   and leave existing files byte-for-byte unchanged.
+4. **Write.** Registered members save through
+   [`project binding-save`](#initialize-reuse-or-update), including the shared
+   resource scope check. Unregistered repositories keep the legacy destination,
+   written with the host's file-editing mechanism rather than shell redirection.
+   Import an old file only on an explicit [migration](#explicit-migration)
+   request. Preserve unrelated content and existing entries unless the user
+   asked to remove them.
+5. **Verify and report.** Read the binding back through `project binding` or
+   the integration's inspect helper and validate it against its contract.
+   Report the absolute destination, the source kind (workspace member and
+   resource, or repository-local), the selections, and which checks were local
+   only versus successful remote reads.
+
 ## Explicit Migration
 
 When the user requests migration, import an existing valid repository binding:
