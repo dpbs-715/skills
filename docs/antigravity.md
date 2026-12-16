@@ -57,11 +57,12 @@ The [shared host layouts](../scripts/lib/defaultTargets.ts) include Antigravity:
   excluded from this directory to avoid duplicate entries.
 - Native role definitions in `~/.gemini/config/agents/`.
 - Desktop App `read_file` grants for the checkout's `skills/`, `agents/`,
-  `rules/`, and `generated/` directories. Linking adds them to
+  `rules/`, and `generated/` directories. Only explicit `link --permissions add`
+  or `link --permissions replace` adds missing grants to
   `userSettings.globalPermissionGrants.allow` in `~/.gemini/config/config.json`.
   This includes the generated personal knowledge index. The source notes under
   `knowledge/` and private integration data under `local/` are outside these grants.
-  Unlinking preserves existing permissions. For an older installation, follow
+  Unlinking removes recorded additions, preserving pre-existing permissions. For an older installation, follow
   the [permission migration](upgrading-local-meta.md#antigravity).
 
 The skills use the existing `SKILL.md` bundles, and roles use the same
@@ -80,8 +81,8 @@ Antigravity requires valid YAML `trigger` metadata for modular `rules/*.md`
 files. A generated skill wrapper's `name` and `description` are not sufficient.
 This integration therefore uses managed sections in `GEMINI.md`, not raw
 Claude-style rule symlinks or incompatible `@file` import syntax. Re-linking
-updates each section once; unlinking removes only managed sections and links,
-preserving surrounding instructions, foreign files, and configuration.
+updates recorded sections once; unlinking removes unchanged managed sections,
+links and recorded grants, preserving surrounding instructions and foreign files.
 
 ### Native Role Format
 

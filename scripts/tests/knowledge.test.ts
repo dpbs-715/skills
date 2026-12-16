@@ -162,10 +162,9 @@ test('add creates a note file and updates the index', async () => {
     summary: 'Foo summary.',
     tags: ['commands', 'notes'],
   })
-  assert.equal(
-    await readFile(join(root, 'knowledge', 'notes', 'command-notes', 'foo.md'), 'utf-8'),
-    '# Foo Title\n\nFoo summary.\n',
-  )
+  const note = await readFile(join(root, 'knowledge', entry.path), 'utf8')
+  assert.ok(note.startsWith('---\nsummary: Foo summary.\ntags:\n  - commands\n  - notes\n---\n'))
+  assert.ok(note.endsWith('# Foo Title\n\nFoo summary.\n'))
   assert.match(
     await readFile(join(root, 'knowledge', 'INDEX.md'), 'utf-8'),
     /\[command-notes\/foo]\(notes\/command-notes\/foo\.md\).*Foo summary\. `commands` `notes`/,
@@ -178,7 +177,7 @@ test('add saves the reading situation in the note and the index', async () => {
   const entry = await addKnowledgeNote({ root, slug: 'restore', whenToRead })
   const note = await readFile(join(root, 'knowledge', entry.path), 'utf-8')
 
-  assert.match(note, /^---\nwhen_to_read: ["']A restore fails with this error: duplicate key\.["']\n---\n/)
+  assert.match(note, /\nwhen_to_read: ["']A restore fails with this error: duplicate key\.["']\n---\n/)
   assert.deepEqual(await listKnowledgeNotes({ root }), [entry])
   assert.deepEqual(await reindexKnowledge({ root }), [entry])
 })

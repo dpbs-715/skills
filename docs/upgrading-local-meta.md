@@ -77,8 +77,9 @@ cp 'local/meta-backups/meta-<id>.ts.bak' meta.ts  # replace with the reported ba
 ```
 
 Restoring `meta.ts` does not undo links, staged gitlinks or previous host JSON
-changes. If changing hosts, unlink the old selection first and back up the host
-configuration files. `unlink` does not remove JSON settings.
+changes. Keep backups. Review [installation records](linking.md#unlinking)
+before changing hosts: only recorded settings can be safely restored. For an
+older installation check omitted paths and permissions manually.
 
 ## Antigravity
 
@@ -86,13 +87,14 @@ The default desktop grants cover `skills/`, `agents/`, `rules/`, and `generated/
 Migration keeps custom grants. If an old row grants `read_file({{REPO_ROOT}})`,
 review [the current host layout](antigravity.md#local-configuration) before
 switching to it. Remove a previously installed checkout-wide grant manually in
-the App after verifying the four narrower grants. Linking is additive.
+the App after verifying the four narrower grants. New grants are opt-in.
 
 ## OpenCode
 
 Review `permission.external_directory` before enabling the OpenCode JSON object
-row. It sets `'*': 'ask'` and replaces existing values for configured keys.
-`unlink` does not remove those entries. See [link targets](linking.md#link-targets).
+row. Older configurations may still request `'*': 'ask'`. Defaults no longer
+set `*`. Review [opt-in permissions](linking.md#permission-changes-are-opt-in)
+before granting access; migration is not permission to change host settings.
 
 ## Apifox Credentials
 

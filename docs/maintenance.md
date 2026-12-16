@@ -125,7 +125,10 @@ Local validation and preview work offline. For remote reviews, follow the
 - `pnpm skills status` shows the live view derived from the effective
   configuration: which skills are configured and why, whether each generated
   bundle exists in `generated/`, undeclared generated skill directories, and
-  submodule checkout state.
+  submodule checkout state. It also compares configured host entries and
+  private [installation records](linking.md#unlinking) with actual files.
+  `retired` means a recorded entry is no longer requested. `modified` and
+  `untracked` do not authorize overwriting existing host content.
 - `pnpm skills validate` is read-only. It checks sources, role registration and
   generated roles, teams, YAML metadata, local Markdown destinations, evaluation
   fixtures and repository-local absolute references. For vendored skills it
@@ -158,10 +161,26 @@ pnpm skills note reindex
 pnpm skills note add command-notes/example --title "Example" --summary "Short reusable note." --tag commands --when-to-read "When the tool reports the example error."
 ```
 
-`note reindex` scans Markdown files under `knowledge/notes/`, skips hidden
-directories such as `.obsidian`, preserves existing summaries and tags when
-possible, and rewrites `knowledge/INDEX.md`. `note add` creates a new note and
-refuses to overwrite an existing one.
+`note add` exclusively creates a Markdown note with `summary`, `tags` and
+optional `when_to_read` in YAML frontmatter. Edit these fields in the **note**.
+Use `tags: []` or `summary: ''` to explicitly clear a field. `note reindex`
+scans non-hidden Markdown notes, skipping `.obsidian`, and regenerates the list
+below `## Notes`. Keep a backup of any handwritten navigation above that heading:
+it is preserved during refresh but cannot be reconstructed from notes.
+
+For legacy notes only, missing fields fall back to the existing index by path,
+then the first paragraph and empty tags. Before moving notes or deleting an
+old index, preview `pnpm skills note migrate`. Review its private output, then
+use `pnpm skills note migrate --write` only when authorized. It backs up all
+affected originals under `local/note-backups/` before filling absent fields.
+Use UTF-8 Markdown and real directories under `knowledge/notes/`. Preview and
+migration reject undecodable text instead of saving replacement characters.
+Existing YAML properties, comments, and the note body remain in place.
+Inspect that backup if interrupted; another preview lists remaining changes.
+Previously lost tags cannot be inferred. Run `pnpm skills note reindex` after
+migration. Writers share `knowledge/INDEX.md.lock`; do not remove a lock while
+a writer is running. If the note was saved but the index failed, repair the
+reported issue and reindex instead of repeating `add`.
 
 Use the optional `when_to_read` YAML property at the top of a note to describe
 the error, task, or situation that warrants opening it. `note reindex` reads

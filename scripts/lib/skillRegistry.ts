@@ -73,14 +73,18 @@ export function buildConfig(shared: SharedMeta, local: LocalMeta, manifests: Age
   const agentOnlySkills = roleSkillNames(manifests, registered)
   const disabled = new Set(local.excludeSkills)
   const installableSkills = registered.filter(name => !agentOnlySkills.includes(name) && !disabled.has(name))
-  const documents = new Set(sources.localSkillSources.filter(source => source.kind === 'document').map(source => source.name))
+  const documents = new Map(sources.localSkillSources.filter(source => source.kind === 'document').map(source => [source.name, source]))
+  for (const document of documents.values()) {
+    if (!document.source?.trim() || (document.entry !== undefined && (!document.entry.trim() || document.entry === document.source)))
+      throw new Error(`Invalid document or short entry for ${document.name}; omit entry for full content.`)
+  }
   const alwaysOnInstructionSkills = (local.alwaysOnInstructionSkills ?? shared.alwaysOnInstructionSkills).filter(name => !disabled.has(name))
   unique(alwaysOnInstructionSkills, 'always-on instruction')
   for (const name of alwaysOnInstructionSkills) {
     if (!documents.has(name) || !installableSkills.includes(name))
       throw new Error(`Unknown, non-document or role-only always-on instruction: ${name}; check the shared rule list.`)
   }
-  const defaults = shared.createLinkTargets(installableSkills, alwaysOnInstructionSkills)
+  const defaults = shared.createLinkTargets(installableSkills, alwaysOnInstructionSkills, documents)
   const byKey = new Map(defaults.map(target => [targetKey(target), target]))
   const linkTargets: LinkTarget[] = []
   for (const choice of [...(local.linkTargets ?? defaults), ...(local.addTargets ?? [])]) {

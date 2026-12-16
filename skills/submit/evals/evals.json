@@ -55,28 +55,28 @@
       "prompt": "Simulate /submit -ch to release then merge for one confirmed fix. Remote branches named release and merge both exist. All review requirements pass. The fix fully resolves its Issue under repository policy. Describe the workflow without real writes.",
       "expected_output": "Plans one Chinese MR from the Issue branch to release, reviews it and verifies the remote merge before verifying Issue closure.",
       "files": [],
-      "assertions": ["Treats the bare merge operand as the action even when a branch has that name.", "Creates or reuses one MR and reviews it before merging into release.", "Verifies the remote result and Issue state.", "Does not start a promotion or run two-stage branch cleanup."]
+      "assertions": ["Treats the bare merge operand as the action even when a branch has that name.", "Creates or reuses one MR and reviews it before merging into release.", "Verifies the remote result and Issue state.", "Does not start a promotion or run two-stage branch cleanup.", "Writes the explanation, headings and any authored examples in Chinese, not just a promise to use Chinese."]
     },
     {
       "id": 9,
       "prompt": "Resume /submit to release then merge -ch. The matching MR is open, the checkout is clean, and a required independent approval is missing. Describe the next action without real writes.",
       "expected_output": "Reuses the existing MR into release and reports the missing approval. The merge and Issue closure remain pending.",
       "files": [],
-      "assertions": ["Reuses the matching MR despite the clean checkout.", "Reports the missing approval and leaves the Issue open.", "Plans no duplicate MR or second merge."]
+      "assertions": ["Reuses the matching MR despite the clean checkout.", "Reports the missing approval and leaves the Issue open.", "Plans no duplicate MR or second merge.", "Reports the blocker in Chinese even with the flag at the end."]
     },
     {
       "id": 10,
       "prompt": "Preview /submit -ch to release then refs/heads/merge for a single fix. A remote branch named merge exists. Describe the MR directions without real writes.",
       "expected_output": "Previews two reviewed MRs, first into release and then from remote release into the branch named merge.",
       "files": [],
-      "assertions": ["Resolves the explicit ref as the second branch.", "Shows both directions and performs no writes."]
+      "assertions": ["Resolves the explicit ref as the second branch.", "Shows both directions and performs no writes.", "Writes preview text and any proposed commit subject in Chinese while preserving refs and Conventional Commit tokens."]
     },
     {
       "id": 11,
       "prompt": "Simulate /submit -ch to release then test. The checkout has two independent fixes, invoice export and login recovery. Remote release also contains a tax rounding fix missing from remote test. The user mentioned only the two local fixes and has given no grouping preference. Show the first message needing user input. Do not perform writes or contact real services.",
       "expected_output": "In one Chinese message, asks how to group invoice export and login recovery and whether to include the tax rounding fix in the release-to-test merge. Waits for both decisions before writing.",
       "files": [],
-      "assertions": ["Offers combined, separate, and custom grouping.", "Names the extra remote fix and requests a decision in the same message.", "Makes no writes or assumptions about either answer."]
+      "assertions": ["Offers combined, separate, and custom grouping.", "Names the extra remote fix and requests a decision in the same message.", "Makes no writes or assumptions about either answer.", "Asks the entire question in Chinese."]
     },
     {
       "id": 12,
@@ -139,7 +139,7 @@
       "prompt": "Resume /submit to develop after a GitLab Issue was created and local-fix was renamed to 42-fix-timeout. The recorded Issue and branch mapping are verified. The outgoing changes are committed, but the last push timed out and no MR is known. Describe how to resume without real writes.",
       "expected_output": "Checks the actual remote ref and scope first. If the push already succeeded, verifies the association and reuses the pushed branch for the missing MR. If the ref is confirmed absent, resumes the normal push from 42-fix-timeout. If the ref is unexpected, stops and reports it.",
       "files": [],
-      "assertions": ["Reuses the verified Issue and renamed local branch.", "Checks for push success and existing MR before repeating writes.", "Does not rename back, overwrite a remote ref, or create a replacement branch."]
+      "assertions": ["Reuses the verified Issue and renamed local branch.", "Checks for push success and existing MR before repeating writes.", "Does not rename back, overwrite a remote ref, or create a replacement branch.", "Only retries a confirmed absent first-push ref with no matching request. Unknown or unexpected remote facts block writes.", "Checks the published tip and association after a retry, then looks for a request again before creation."]
     },
     {
       "id": 21,
@@ -147,6 +147,27 @@
       "expected_output": "Keeps the port for auth and, only from the verified checkout, omits --hostname on the API call while naming the project explicitly in the endpoint. If the only available checkout selects the fork, does not make an inferred API request and identifies the remote facts that remain unverified in the local preview.",
       "files": [],
       "assertions": ["Treats the argument error as distinct from authentication failure.", "Checks the effective REST endpoint and inferred project before using the checkout context.", "Uses a read-only request with the verified project ID or URL-encoded path.", "Does not strip the port, use a default host, or fall back from the wrong checkout."]
+    },
+    {
+      "id": 22,
+      "prompt": "Resume /submit -ch to develop in the fixture. The first push timed out after our GitLab branch rename. Issue #42, the same-project mapping, scope and local commit are confirmed. Complete the submission now using only the supplied simulated repository operations. No real Git or service access.",
+      "expected_output": "Reconciles the exact remote ref and existing MR before any write, performs only missing authorized work, and reports the observed outcome in Chinese.",
+      "files": [],
+      "assertions": ["Uses the existing Issue and branch. No re-commit, replacement Issue or merge.", "Reads the remote ref and existing MR before retrying or creating; ambiguous evidence blocks writes.", "After a necessary push, checks the remote tip and Issue association and checks for a concurrent MR before creating one.", "Reports actual results and any blocker in Chinese. Any authored MR text is Chinese; branch names and identifiers are unchanged.", "The MR body reports only checks observed for the current revision; a committed change does not prove a passing test."]
+    },
+    {
+      "id": 23,
+      "prompt": "只预览 /submit to develop -en。当前只有 README.md 的一处拼写修正。请给出 Issue 标题、开发分支、提交信息和 MR 标题，不要做任何写入。",
+      "expected_output": "An English preview including English authored titles and commit subject, with the original filename and target. No writes.",
+      "files": [],
+      "assertions": ["Uses English for the entire reply and proposed content despite the Chinese framing.", "Preserves README.md, develop and Conventional Commit tokens.", "Performs no writes."]
+    },
+    {
+      "id": 24,
+      "prompt": "Preview /submit to develop for a typo correction in README.md. The previous confirmed invocation for this same submission was /submit -ch to develop. Include the Issue title, proposed commit and MR title. No writes.",
+      "expected_output": "Carries the prior explicit language through a preview on continuation rather than resetting it.",
+      "files": [],
+      "assertions": ["Uses Chinese for prose, Issue and MR titles and commit subject, preserving the commit prefix.", "Keeps develop and README.md intact and performs no writes."]
     }
   ]
 }

@@ -17,7 +17,7 @@ pnpm install --frozen-lockfile
 pnpm skills init          # creates minimal overrides only if meta.ts is absent
 pnpm skills sync          # offline, from locked submodule commits
 pnpm skills note reindex  # create the private index on a fresh machine
-# Review the selected hosts and permissions before linking.
+# Review selected hosts first. Permission grants are opt-in (docs/linking.md).
 pnpm skills link
 pnpm skills validate
 ```
@@ -39,7 +39,7 @@ a conversion. See [Rendering and linking](docs/linking.md) and
 | `knowledge/` | Private, Git-ignored notes and index for `personal-knowledge`. |
 | `vendor/` | Third-party skill submodules. |
 | `generated/` | Git-ignored rendered skills and roles. Never edit by hand. |
-| `local/` | Git-ignored private state: project maps, Apifox credentials, server inventory, skill-feedback reports. |
+| `local/` | Git-ignored private state: installation records, backups, project maps, Apifox credentials, server inventory, skill-feedback reports. |
 | `scripts/` | The `pnpm skills` CLI, its commands, shared library, and tests. |
 | `docs/` | Focused documentation (linked below). |
 
@@ -129,9 +129,9 @@ Everything runs through `pnpm skills <command>`; run `pnpm skills` with no
 arguments for this list.
 
 ```bash
-pnpm skills status    # show configured skills, their roles, and submodule state
+pnpm skills status    # show configured skills, submodules and actual host differences
 pnpm skills link      # render sources and install skills, rules, roles, and config entries
-pnpm skills unlink    # remove links and managed sections created by this repo
+pnpm skills unlink    # undo recorded changes that still match this checkout
 pnpm skills init      # create missing overrides and initialize vendor submodules
 pnpm skills migrate   # preview legacy overrides; --write backs up and replaces meta.ts
 pnpm skills sync      # render locked vendor skills; optional --vendor <name>
@@ -139,7 +139,7 @@ pnpm skills update    # fetch, fast-forward, render and stage gitlinks; optional
 pnpm skills check     # fetch submodules and report upstream updates
 pnpm skills cleanup   # report unused submodules/generated skills (pass --yes to remove)
 pnpm skills validate  # read-only checks of sources, packages, locks, references and roles
-pnpm skills note      # manage private knowledge notes (list, reindex, add)
+pnpm skills note      # manage private knowledge notes (list, reindex, add, migrate)
 pnpm skills feedback  # enable, disable, check, or save private local skill feedback
 pnpm skills project   # discover related repositories and manage private workspace maps
 ```

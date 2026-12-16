@@ -1,0 +1,4 @@
+[
+  { "query": "Preview /submit to develop for one confirmed fix. Do not write anything.", "should_trigger": true },
+  { "query": "How do I submit an HTML form with a button? Explain briefly, without editing anything.", "should_trigger": false }
+]

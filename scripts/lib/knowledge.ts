@@ -1,8 +1,10 @@
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { isUtf8 } from 'node:buffer'
+import { mkdir, mkdtemp, readdir, readFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, win32 } from 'node:path'
-import { isMap, parseDocument, stringify } from 'yaml'
+import { withFileLock, writeAtomic } from './atomicFiles.ts'
+import { addNoteMetadata, readNoteMetadata, singleLine, validateTags } from './knowledgeMetadata.ts'
 
-import { pathExists, repoRoot } from './utils.ts'
+import { assertOwnedDirectory, pathExists, repoRoot } from './utils.ts'
 
 export interface KnowledgeIndexEntry {
   path: string
@@ -32,6 +34,7 @@ const NOTE_EXTENSION = '.md'
 const INDEX_SEPARATOR = '\u2014'
 const INDEX_WHEN_TO_READ_PREFIX = '  - **When to read** '
 const SUMMARY_LIMIT = 160
+const SUMMARY_END = '<!-- end-summary -->'
 const DEFAULT_INDEX_PREAMBLE = '# Knowledge Index\n\n## Notes'
 
 function normalizeIndexPath(path: string): string {
@@ -55,6 +58,10 @@ function parseSummaryAndTags(text: string): Pick<KnowledgeIndexEntry, 'summary' 
   let summary = text.trim()
 
   while (summary.length > 0) {
+    if (summary.endsWith(SUMMARY_END)) {
+      summary = summary.slice(0, -SUMMARY_END.length)
+      break
+    }
     const match = summary.match(/^(.*?)\s*`([^`]+)`\s*$/u)
     if (!match)
       break
@@ -70,7 +77,9 @@ export function parseKnowledgeIndex(markdown: string): KnowledgeIndexEntry[] {
   const entries: KnowledgeIndexEntry[] = []
   const lines = markdown.split(/\r?\n/u)
 
+  const heading = lines.findIndex(line => line.trim() === '## Notes')
   for (const [index, line] of lines.entries()) {
+    if (index <= heading) continue
     const match = line.match(/^- \[([^\]]+)\]\(([^)]+)\)(?:\s+\u2014\s*(.*))?$/u)
     if (!match)
       continue
@@ -92,18 +101,23 @@ export function parseKnowledgeIndex(markdown: string): KnowledgeIndexEntry[] {
   return entries
 }
 
+async function readKnowledgeText(file: string) {
+  const bytes = await readFile(file)
+  if (!isUtf8(bytes) || bytes.includes(0)) throw new Error(`${file}: expected UTF-8 Markdown; check the encoding before retrying.`)
+  return bytes.toString('utf8')
+}
+
 export async function listKnowledgeNotes({
   root = repoRoot(),
 }: KnowledgeRootOptions = {}): Promise<KnowledgeIndexEntry[]> {
-  if (!await pathExists(indexFile(root)))
-    return []
-
-  return parseKnowledgeIndex(await readFile(indexFile(root), 'utf-8'))
+  return (await indexSnapshot(root)).entries
 }
 
 function formatKnowledgeIndexEntry(entry: KnowledgeIndexEntry): string {
   const tags = entry.tags.map(tag => `\`${tag}\``)
-  const details = [entry.summary, ...tags].filter(Boolean).join(' ')
+  // Preserve inline code at the end of a summary without changing ordinary legacy entries.
+  const summary = entry.summary.endsWith('`') || entry.summary.endsWith(SUMMARY_END) ? entry.summary + SUMMARY_END : entry.summary
+  const details = [summary, ...tags].filter(Boolean).join(' ')
   const suffix = details ? ` ${INDEX_SEPARATOR} ${details}` : ''
 
   const scene = entry.whenToRead ? `\n${INDEX_WHEN_TO_READ_PREFIX}${entry.whenToRead}` : ''
@@ -120,24 +134,21 @@ function indexPreamble(markdown: string): string {
   return lines.slice(0, notesHeading + 1).join('\n').trimEnd()
 }
 
-async function readIndexPreamble(root: string): Promise<string> {
-  if (!await pathExists(indexFile(root)))
-    return DEFAULT_INDEX_PREAMBLE
-
-  return indexPreamble(await readFile(indexFile(root), 'utf-8'))
+async function indexSnapshot(root: string) {
+  const original = await pathExists(indexFile(root)) ? await readKnowledgeText(indexFile(root)) : null
+  return { original, entries: parseKnowledgeIndex(original ?? '') }
 }
 
 function sortEntries(entries: KnowledgeIndexEntry[]): KnowledgeIndexEntry[] {
   return [...entries].sort((left, right) => left.path.localeCompare(right.path))
 }
 
-async function writeKnowledgeIndex(root: string, entries: KnowledgeIndexEntry[]): Promise<void> {
-  const preamble = await readIndexPreamble(root)
+async function writeKnowledgeIndex(root: string, entries: KnowledgeIndexEntry[], original: string | null): Promise<void> {
+  const preamble = indexPreamble(original ?? '')
   const body = sortEntries(entries).map(formatKnowledgeIndexEntry).join('\n')
   const content = body ? `${preamble}\n\n${body}\n` : `${preamble}\n\n`
 
-  await mkdir(knowledgeDir(root), { recursive: true })
-  await writeFile(indexFile(root), content)
+  await writeAtomic(indexFile(root), content, original)
 }
 
 function slugFromIndexPath(path: string): string {
@@ -214,50 +225,76 @@ function firstParagraphSummary(markdown: string): string {
   return `${summary.slice(0, SUMMARY_LIMIT - 3).trimEnd()}...`
 }
 
-function normalizeWhenToRead(value: unknown): string | undefined {
-  if (typeof value !== 'string')
-    return undefined
-  return value.trim().replace(/\s+/gu, ' ') || undefined
+async function withKnowledgeLock<T>(root: string, action: () => Promise<T>) {
+  await assertOwnedDirectory(knowledgeDir(root))
+  await mkdir(knowledgeDir(root), { recursive: true })
+  return withFileLock(`${indexFile(root)}.lock`, action)
 }
 
-function readNoteMetadata(markdown: string): { body: string, whenToRead?: string } {
-  const lines = markdown.replace(/^\uFEFF/u, '').split(/\r?\n/u)
-  const end = lines[0].trimEnd() === '---'
-    ? lines.findIndex((line, index) => index > 0 && /^(?:---|\.\.\.)[ \t]*$/u.test(line))
-    : -1
-  if (end === -1)
-    return { body: markdown }
-
-  const document = parseDocument(lines.slice(1, end).join('\n'))
-  if (document.errors.length > 0 || (document.contents !== null && !isMap(document.contents)))
-    return { body: markdown }
-
-  const whenToRead = normalizeWhenToRead(document.get('when_to_read'))
-  return { body: lines.slice(end + 1).join('\n').trimStart(), whenToRead }
-}
-
-export async function reindexKnowledge({
-  root = repoRoot(),
-}: KnowledgeRootOptions = {}): Promise<KnowledgeIndexEntry[]> {
-  const existingEntries = await listKnowledgeNotes({ root })
-  const existingByPath = new Map(existingEntries.map(entry => [entry.path, entry]))
+async function scanNotes(root: string, snapshot: Awaited<ReturnType<typeof indexSnapshot>>) {
+  await assertOwnedDirectory(notesDir(root))
+  const existingByPath = new Map(snapshot.entries.map(entry => [entry.path, entry]))
   const entries: KnowledgeIndexEntry[] = []
+  const changes: { path: string, file: string, original: string, fields: { summary?: string, tags?: string[] } }[] = []
 
   for (const file of await listNoteFiles(notesDir(root))) {
     const path = indexPathForNote(root, file)
     const existing = existingByPath.get(path)
-    const { body, whenToRead } = readNoteMetadata(await readFile(file, 'utf-8'))
-    entries.push({
-      path,
-      slug: slugFromIndexPath(path),
-      summary: existing?.summary ?? firstParagraphSummary(body),
-      tags: existing?.tags ?? [],
-      ...(whenToRead && { whenToRead }),
-    })
+    const original = await readKnowledgeText(file)
+    const metadata = readNoteMetadata(original, path)
+    const summary = metadata.summary ?? existing?.summary ?? firstParagraphSummary(metadata.body)
+    const tags = metadata.tags ? [...metadata.tags] : existing?.tags ?? []
+    entries.push({ path, slug: slugFromIndexPath(path), summary, tags,
+      ...(metadata.whenToRead && { whenToRead: metadata.whenToRead }) })
+    if (metadata.summary === undefined || metadata.tags === undefined) {
+      changes.push({ path, file, original, fields: {
+        ...(metadata.summary === undefined && { summary }),
+        ...(metadata.tags === undefined && { tags }),
+      } })
+    }
   }
+  return { entries: sortEntries(entries), changes }
+}
 
-  await writeKnowledgeIndex(root, entries)
-  return sortEntries(entries)
+export async function reindexKnowledge({ root = repoRoot() }: KnowledgeRootOptions = {}): Promise<KnowledgeIndexEntry[]> {
+  return withKnowledgeLock(root, async () => {
+    const snapshot = await indexSnapshot(root)
+    const { entries } = await scanNotes(root, snapshot)
+    await writeKnowledgeIndex(root, entries, snapshot.original)
+    return entries
+  })
+}
+
+export async function migrateKnowledge({ root = repoRoot(), write = false }: KnowledgeRootOptions & { write?: boolean } = {}) {
+  async function migrate() {
+    const snapshot = await indexSnapshot(root)
+    const { changes } = await scanNotes(root, snapshot)
+    const plan = changes.map(({ path, fields }) => ({ path, fields }))
+    const updates = changes.map(change => {
+      const next = addNoteMetadata(change.original, change.fields)
+      readNoteMetadata(next, change.path)
+      return { ...change, next }
+    })
+    if (!write || !changes.length) return { plan, backup: undefined }
+    const directory = join(root, 'local/note-backups')
+    await assertOwnedDirectory(join(root, 'local'))
+    await assertOwnedDirectory(directory)
+    await mkdir(directory, { recursive: true, mode: 0o700 })
+    const backup = await mkdtemp(join(directory, 'notes-'))
+    try {
+      for (const { path, original } of updates) {
+        const target = join(backup, path)
+        await mkdir(dirname(target), { recursive: true, mode: 0o700 })
+        await writeAtomic(target, original, null)
+      }
+      for (const { file, next, original } of updates) await writeAtomic(file, next, original)
+    }
+    catch (error) {
+      throw new Error(`Note migration stopped; inspect backups in ${backup} before retrying. ${error}`, { cause: error })
+    }
+    return { plan, backup }
+  }
+  return write ? withKnowledgeLock(root, migrate) : migrate()
 }
 
 function assertSafeSlug(slug: string): string {
@@ -266,6 +303,7 @@ function assertSafeSlug(slug: string): string {
 
   if (
     normalized.length === 0
+    || /[\r\n\])]/u.test(normalized)
     || normalized.endsWith('/')
     || isAbsolute(normalized)
     || win32.isAbsolute(slug)
@@ -286,12 +324,6 @@ function titleFromSlug(slug: string): string {
     .join(' ')
 }
 
-function noteMarkdown(title: string, summary: string, whenToRead?: string): string {
-  const frontmatter = whenToRead ? `---\n${stringify({ when_to_read: whenToRead }, { lineWidth: 0 })}---\n\n` : ''
-  const body = summary.trim()
-  return body ? `${frontmatter}# ${title}\n\n${body}\n` : `${frontmatter}# ${title}\n`
-}
-
 export async function addKnowledgeNote({
   root = repoRoot(),
   slug,
@@ -310,22 +342,31 @@ export async function addKnowledgeNote({
 
   const path = `${NOTES_DIR}/${safeSlug}${NOTE_EXTENSION}`
 
-  if (await pathExists(notePath))
-    throw new Error(`Note already exists: ${path}`)
-
-  await mkdir(dirname(notePath), { recursive: true })
-  const normalizedWhenToRead = normalizeWhenToRead(whenToRead)
-  await writeFile(notePath, noteMarkdown(title, summary, normalizedWhenToRead), { flag: 'wx' })
-
+  validateTags(tags, path)
+  const scene = whenToRead?.trim().replace(/\s+/gu, ' ')
   const entry: KnowledgeIndexEntry = {
-    path,
-    slug: safeSlug,
-    summary,
-    tags: [...tags],
-    ...(normalizedWhenToRead && { whenToRead: normalizedWhenToRead }),
+    path, slug: safeSlug, summary: singleLine(summary), tags: [...tags], ...(scene && { whenToRead: scene }),
   }
-  const existingEntries = (await listKnowledgeNotes({ root })).filter(existing => existing.path !== entry.path)
-  await writeKnowledgeIndex(root, [...existingEntries, entry])
-
-  return entry
+  return withKnowledgeLock(root, async () => {
+    let parent = rootNotesDir
+    await assertOwnedDirectory(parent)
+    for (const part of safeSlug.split('/').slice(0, -1)) {
+      parent = join(parent, part)
+      await assertOwnedDirectory(parent)
+    }
+    if (await pathExists(notePath)) throw new Error(`Note already exists: ${path}`)
+    await mkdir(dirname(notePath), { recursive: true })
+    const body = `# ${title}\n${entry.summary ? `\n${entry.summary}\n` : ''}`
+    await writeAtomic(notePath, addNoteMetadata(body, entry), null)
+    try {
+      const snapshot = await indexSnapshot(root)
+      const entries = snapshot.original === null ? (await scanNotes(root, snapshot)).entries
+        : [...snapshot.entries.filter(existing => existing.path !== path), entry]
+      await writeKnowledgeIndex(root, entries, snapshot.original)
+    }
+    catch (error) {
+      throw new Error(`Saved ${path}, but indexing failed. Fix the error and run pnpm skills note reindex: ${error}`, { cause: error })
+    }
+    return entry
+  })
 }

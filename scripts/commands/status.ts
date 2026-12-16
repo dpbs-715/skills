@@ -4,10 +4,12 @@ import { extname, join, relative, resolve } from 'node:path'
 import {
   agentOnlySkills as defaultAgentOnlySkills,
   installableSkills as defaultInstallableSkills,
+  linkTargets,
   localSkillSources as defaultLocalSkillSources,
   vendors as defaultVendors,
 } from '../lib/config.ts'
 import { getProjects, type Project } from '../lib/git.ts'
+import { installationStatus } from '../lib/installation.ts'
 import type { LocalSkillSource, VendorSkillMeta } from '../lib/metaTypes.ts'
 import { discoverSkills } from '../lib/skillLinks.ts'
 import { GENERATED_SKILLS_DIR } from '../lib/skillRendering.ts'
@@ -283,4 +285,8 @@ function printStatus(status: RepoStatus): void {
 
 export async function run(): Promise<void> {
   printStatus(await collectStatus())
+  const hosts = await installationStatus(repoRoot(), linkTargets)
+  const installed = hosts.filter(row => row.status === 'installed').length
+  console.log(`\nHost entries: ${installed} verified; ${hosts.length - installed} require review`)
+  for (const { status, name } of hosts) if (status !== 'installed') console.log(`  ${status}: ${name}`)
 }

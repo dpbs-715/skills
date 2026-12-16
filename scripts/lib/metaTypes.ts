@@ -6,6 +6,8 @@ export interface DirectorySkillSource {
 
 export interface DocumentSkillSource {
   description: string
+  /** Short managed context, pointing to this document's generated skill. */
+  entry?: string
   instructions: readonly string[]
   kind: 'document'
   name: string
@@ -83,7 +85,7 @@ export interface SkillsConfig extends SkillSources {
 
 export interface SharedMeta extends SkillSources {
   alwaysOnInstructionSkills: readonly string[]
-  createLinkTargets: (installable: readonly string[], alwaysOn: readonly string[]) => readonly LinkTarget[]
+  createLinkTargets: (installable: readonly string[], alwaysOn: readonly string[], documents: ReadonlyMap<string, DocumentSkillSource>) => readonly LinkTarget[]
 }
 
 export type TargetChoice = string | LinkTarget | { from: string, dir?: string, exclude?: readonly string[] }

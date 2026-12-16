@@ -5,6 +5,9 @@ import { join } from 'node:path'
 import test from 'node:test'
 
 import { loadConfig } from '../lib/config.ts'
+import * as shared from '../../meta.template.ts'
+import { buildConfig } from '../lib/skillRegistry.ts'
+import { legacyOverrides } from '../lib/legacyMeta.ts'
 import { linkAll, unlinkAll } from '../commands/link.ts'
 import { ensureMarkdownSection, removeMarkdownSections } from '../lib/markdownInstructions.ts'
 import type { MarkdownSectionTarget } from '../lib/metaTypes.ts'
@@ -195,6 +198,58 @@ test('communication rules load as context instead of optional skills on supporte
     assert.ok(target && target.kind === 'rule')
     assert.ok(target.include.includes('communication-rules'))
   }
+})
+
+test('merged document source drives every default full-text destination, including a legacy selection', async () => {
+  const { root, host } = await fixture()
+  const base = buildConfig(shared, {}, [])
+  const definition = base.localSkillSources.find(source => source.name === 'communication-rules')
+  assert.ok(definition?.kind === 'document')
+  const override = { ...definition, source: 'custom.md' }
+  await writeFile(join(root, 'custom.md'), '# Rule\n\nUNIQUE-CONTENT')
+  const config = buildConfig(shared, { localSkillSources: [override] }, [])
+  const legacy = { ...base, localSkillSources: base.localSkillSources.map(source => source.name === override.name ? override : source) }
+  const migrated = buildConfig(shared, legacyOverrides(legacy, shared, []), [])
+  const targets = []
+  for (const [index, target] of config.linkTargets.entries()) {
+    if (target.kind === 'markdown-section' && target.section === override.name) {
+      assert.equal(target.source, override.source)
+      assert.deepEqual(migrated.linkTargets[index], target)
+      targets.push({ ...target, file: join(host, `${index}.md`), preferExisting: [] })
+    }
+    if (target.kind === 'rule' && target.include.includes(override.name))
+      targets.push({ ...target, dir: join(host, `rules-${index}`), include: [override.name] })
+  }
+  assert.equal(targets.length, 5)
+  await linkAll({ root, targets, localSkillSources: [override] })
+  for (const target of targets) {
+    const path = 'file' in target ? target.file : join(target.dir, 'communication-rules.md')
+    assert.match(await readFile(path, 'utf8'), /UNIQUE-CONTENT/)
+  }
+  assert.match(await readFile(join(root, 'generated/communication-rules/SKILL.md'), 'utf8'), /UNIQUE-CONTENT/)
+})
+
+test('short entry belongs to the source, must reference the full bundle, and fails before publication', async () => {
+  const { root, target } = await fixture()
+  const definition = localSkillSources.find(source => source.name === 'agent-routing')
+  assert.ok(definition?.kind === 'document')
+  const source = { ...definition, entry: 'short.md', source: 'source.md' }
+  const config = buildConfig(shared, { localSkillSources: [source] }, [])
+  const row = config.linkTargets.find(row => row.kind === 'markdown-section' && row.section === source.name)
+  assert.ok(row?.kind === 'markdown-section')
+  assert.equal(row.source, 'short.md')
+  const options = { root, localSkillSources: [source], targets: [{ ...row, file: target.file }] }
+  await writeFile(join(root, 'short.md'), 'See {{REPO_ROOT}}/generated/agent-routing/SKILL.md')
+  await linkAll(options)
+  const installed = await readFile(target.file, 'utf8')
+  assert.doesNotMatch(installed, /Read maps here/)
+  const skill = join(root, 'generated/agent-routing/SKILL.md')
+  const before = await readFile(skill, 'utf8')
+  await writeFile(join(root, 'source.md'), 'Changed')
+  await writeFile(join(root, 'short.md'), 'See {{REPO_ROOT}}/generated/wrong/SKILL.md')
+  await assert.rejects(linkAll(options), /agent-routing\/SKILL.md/)
+  assert.equal(await readFile(skill, 'utf8'), before)
+  assert.equal(await readFile(target.file, 'utf8'), installed)
 })
 
 test('communication rule installation preserves user content across relink and unlink', async () => {

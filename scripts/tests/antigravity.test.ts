@@ -103,7 +103,7 @@ test('Antigravity links, relinks and unlinks without changing personal rules, se
     },
   }
   const targets = underHome(antigravityTargets, home)
-  const options = { root, localSkillSources: [], targets }
+  const options = { root, localSkillSources: [], targets, permissions: 'add' as const }
 
   await linkAll(options)
   const installed = await readFile(global, 'utf8')
@@ -150,7 +150,7 @@ test('Antigravity links, relinks and unlinks without changing personal rules, se
       assert.equal(await readFile(join(target.dir, 'foreign.md'), 'utf8'), '# Foreign agent\n')
     }
   }
-  assert.deepEqual(JSON.parse(await readFile(appConfig, 'utf8')), expectedConfig)
+  assert.deepEqual(JSON.parse(await readFile(appConfig, 'utf8')), originalConfig)
   assert.equal(await readFile(settings, 'utf8'), privateConfiguration)
   assert.equal(await readFile(mcp, 'utf8'), privateConfiguration)
 })

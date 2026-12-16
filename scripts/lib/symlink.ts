@@ -4,7 +4,7 @@ import process from 'node:process'
 
 import { pathExists } from './utils.ts'
 
-export type LinkStatus = 'exists' | 'linked' | 'removed' | 'updated'
+export type LinkStatus = 'exists' | 'linked' | 'removed' | 'updated' | 'permission-required' | 'conflict' | 'adopted'
 
 export interface LinkResult {
   name: string

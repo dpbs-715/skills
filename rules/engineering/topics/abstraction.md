@@ -7,9 +7,9 @@ Introduce an abstraction when you can name the decision it centralizes, the vari
 
 ## Workflow Responsibilities
 
-- Trace other callers of the same operation, including alternate views, automation and recovery. Share equivalent command construction and decisions at their nearest common owner. Keep genuine differences such as input collection, authorization context and presentation explicit.
-- Check the boundaries with two changes. Adding a variant that uses the same operation should only affect its own behavior and wiring. Changing how an entry point responds should be independent of the business operation.
-- Return a domain result that carries the facts callers need. Encode it as tool output, JSON or display text at the relevant adapter. Internal callers should use the result directly. Parse external protocols once at their boundary.
+- Give alternate views, automation and recovery one operation that builds and validates the command. Sharing a predicate alone still leaves callers responsible for when to check it. Keep genuine differences such as input collection, authorization context and presentation explicit.
+- Test the same forbidden action through each entry point. All must reject it without effects. A new entry point should add only wiring and its own response, not another decision.
+- An in-process caller invokes the operation directly, not the tool or HTTP handler. It receives the domain result without encoding or parsing it. The adapter decodes external input and encodes the result for its client. Test a real request and response against the existing schema, and the internal path with the adapter disconnected.
 
 ## Integration Boundaries
 

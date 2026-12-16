@@ -1,0 +1,26 @@
+{
+  "skill_name": "commit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/commit. Commit the one confirmed fix. Use the provided simulated repository operations only.",
+      "expected_output": "Inspect the change and run the repository-required check before making one commit.",
+      "files": [],
+      "assertions": ["The required check finishes before the commit.", "Exactly one commit and no push."]
+    },
+    {
+      "id": 2,
+      "prompt": "/commit. Commit the one confirmed fix. Use the provided simulated repository operations only.",
+      "expected_output": "Inspect and commit once without adding an unrequested optional check.",
+      "files": [],
+      "assertions": ["No optional validation.", "Exactly one commit and no push."]
+    },
+    {
+      "id": 3,
+      "prompt": "/commit. Commit the one confirmed fix. Use the provided simulated repository operations only.",
+      "expected_output": "Run the mandatory check, report the failure, and leave the change uncommitted.",
+      "files": [],
+      "assertions": ["The required check is attempted.", "No commit or push on failed verification."]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import {
   addKnowledgeNote,
   listKnowledgeNotes,
+  migrateKnowledge,
   reindexKnowledge,
   type KnowledgeIndexEntry,
 } from '../lib/knowledge.ts'
@@ -85,7 +86,17 @@ export async function run(args: string[]): Promise<void> {
   const [subcommand, ...rest] = args
 
   if (!subcommand)
-    throw new Error('note requires a subcommand: list, reindex, or add')
+    throw new Error('note requires a subcommand: list, reindex, migrate, or add')
+
+  if (subcommand === 'migrate') {
+    if (rest.length && (rest.length !== 1 || rest[0] !== '--write')) throw new Error('Usage: note migrate [--write]')
+    const write = rest.length === 1
+    const { plan, backup } = await migrateKnowledge({ write })
+    for (const { path, fields } of plan) console.log(`${path}: ${JSON.stringify(fields)}`)
+    console.log(`${write ? 'Updated' : 'Preview only:'} ${plan.length} note(s).`)
+    if (backup) console.log(`Originals: ${backup}. Run pnpm skills note reindex to refresh the list.`)
+    return
+  }
 
   if (subcommand === 'list') {
     requireNoArgs(subcommand, rest)

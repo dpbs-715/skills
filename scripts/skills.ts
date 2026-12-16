@@ -10,17 +10,17 @@ interface Command {
 
 // Keep help, recovery and read-only workspace discovery independent of the installed role catalog.
 const COMMANDS: Record<string, Command> = {
-  status: { summary: 'Show configured skills, their roles, and submodule state', run: noArgs(async () => (await import('./commands/status.ts')).run()) },
+  status: { summary: 'Show skills, submodules and host installation differences', run: noArgs(async () => (await import('./commands/status.ts')).run()) },
   init: { summary: 'Create local overrides if missing and initialize vendor submodules', run: noArgs(async () => (await import('./commands/init.ts')).run()) },
   migrate: { summary: 'Preview legacy meta.ts migration [--base <old-template.ts>] [--write to back up and apply]', run: async args => (await import('./commands/migrate.ts')).run(args) },
   sync: { summary: 'Render locked submodule versions offline [--vendor <name>]', run: async args => (await import('./commands/sync.ts')).run(args) },
   update: { summary: 'Fetch, fast-forward, sync and stage updated gitlinks [--vendor <name>]', run: async args => (await import('./commands/sync.ts')).run(args, 'update') },
-  link: { summary: 'Render local skills and roles; install configured links [--target <dir>]', run: async args => (await import('./commands/link.ts')).runLink(args) },
-  unlink: { summary: 'Remove owned links and managed sections [--target <dir>]', run: async args => (await import('./commands/link.ts')).runUnlink(args) },
+  link: { summary: 'Render and install [--target <dir> | [--adopt-matching-sections] [--permissions add|replace]]', run: async args => (await import('./commands/link.ts')).runLink(args) },
+  unlink: { summary: 'Undo unchanged recorded settings, sections and links [--target <dir>]', run: async args => (await import('./commands/link.ts')).runUnlink(args) },
   check: { summary: 'Fetch submodules and report upstream updates', run: noArgs(async () => (await import('./commands/check.ts')).run()) },
   cleanup: { summary: 'Report unused submodules and generated skills; pass --yes to remove', run: async args => (await import('./commands/cleanup.ts')).run(args) },
   validate: { summary: 'Check sources, locked vendor bundles, roles and generated files (read-only)', run: async args => (await import('./commands/validate.ts')).run(args) },
-  note: { summary: 'Manage private knowledge notes: list, reindex, or add', run: async args => (await import('./commands/note.ts')).run(args) },
+  note: { summary: 'Manage private knowledge notes: list, reindex, add, migrate [--write]', run: async args => (await import('./commands/note.ts')).run(args) },
   feedback: { summary: 'Control and save private local skill feedback', run: async args => (await import('./commands/feedback.ts')).run(args) },
   project: { summary: 'Discover related repositories and manage local workspace maps', run: async args => (await import('./commands/project.ts')).run(args) },
 }

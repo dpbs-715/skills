@@ -14,6 +14,7 @@ import { sourceNames } from './skillRegistry.ts'
 import type { DirectorySkillSource, LocalSkillSource, VendorSkillMeta } from './metaTypes.ts'
 import {
   GENERATED_SKILLS_DIR,
+  checkDocumentEntry,
   listSkillBundleFiles,
   renderDocumentSkill,
   renderSkillBundleFile,
@@ -186,6 +187,8 @@ async function validateLocalSkillSources(
       continue
     }
 
+    try { await checkDocumentEntry(root, source) }
+    catch (error) { addIssue(issues, 'invalid-registration', source.entry ?? source.source, String(error)) }
     const expected = renderDocumentSkill(source, await readFile(sourcePath, 'utf-8'), root)
     await validateReferences(root, source.source, expected, issues)
     if (!await pathExists(generatedPath)) {

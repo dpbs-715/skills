@@ -1,8 +1,9 @@
-import { lstat, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 
 import { readAgentManifests, roleSkillNames, type AgentManifest } from './agentManifests.ts'
 import { localSkillSources, vendors } from './config.ts'
+import { publishDirectories } from './publication.ts'
 import { sourceNames } from './skillRegistry.ts'
 import type { AgentFormat } from './metaTypes.ts'
 import { ensureLink, type LinkResult, pruneLinks } from './symlink.ts'
@@ -84,21 +85,25 @@ export async function expectedAgentOutput(root = repoRoot(), registered = source
 }
 
 export async function renderAgents(root = repoRoot()): Promise<string[]> {
+  return publishDirectories(join(root, 'generated'), ['agents'], stage => stageAgents(root, stage))
+}
+
+export async function stageAgents(root: string, stage: string): Promise<string[]> {
   const { files, index } = await expectedAgentOutput(root)
-  // This tree is renderer-owned; rebuilding it also removes retired host formats.
-  await rm(join(root, GENERATED_AGENTS_DIR), { force: true, recursive: true })
+  const directory = join(stage, 'agents')
+  await mkdir(directory)
   if (files.length === 0)
     return []
 
   for (const format of formats) {
-    const targetDir = join(root, GENERATED_AGENTS_DIR, format)
+    const targetDir = join(directory, format)
     await mkdir(targetDir, { recursive: true })
     for (const file of files.filter(file => file.format === format))
       await writeFile(join(targetDir, `${file.name}.md`), file.content)
   }
 
   if (index !== undefined)
-    await writeFile(join(root, GENERATED_AGENT_INDEX), index)
+    await writeFile(join(directory, 'INDEX.md'), index)
   return files.filter(file => file.format === formats[0]).map(file => file.name)
 }
 

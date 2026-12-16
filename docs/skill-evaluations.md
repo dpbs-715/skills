@@ -37,3 +37,108 @@ For a behavior evaluation:
 Start with first pushes, preview versus Draft state, coordinating skill calls,
 scope/credential selection, and recovery after partial failure. Keep model
 evaluation opt-in: ordinary unit tests remain deterministic and offline.
+
+## Opt-in Pi comparisons
+
+Use an installed Pi with an explicitly chosen, authenticated model. This sends
+fixture prompts and skill text to that model and can incur charges. It is not
+part of `test` or `validate`. Example (two runs per version per commit case):
+
+```sh
+pnpm eval:compare kimi-coding/k3 HEAD commit:1,commit:2,commit:3 2
+pnpm eval:compare kimi-coding/k3 HEAD submit:1,submit:8,submit:10,submit:20,create-pr:5,review-pr:2
+pnpm eval:compare kimi-coding/k3 HEAD trigger:positive,trigger:negative
+pnpm eval:compare kimi-coding/k3 9807557 engineering:1
+```
+
+When the baseline already includes uncommitted changes, save it **before**
+editing. The snapshot command runs offline without calling a model. Its digest
+can replace the Git revision argument on the same machine:
+
+```sh
+base=$(node scripts/evaluations/compare.ts --snapshot)
+# Edit the candidate, then run only the affected cases.
+pnpm eval:compare kimi-coding/k3 "$base" submit:22:absent,submit:22:race,submit:22:conflict
+pnpm eval:compare kimi-coding/k3 "$base" submit:8,submit:9,submit:10,submit:11,submit:23,submit:24
+pnpm eval:compare kimi-coding/k3 "$base" engineering:1,engineering:3,engineering:4 2
+```
+
+The first tree comes from the requested Git commit or verified local snapshot.
+The candidate is the current working copy of **tracked** Markdown files in the
+selected workflow bundles, communication rule and engineering topics. Both receive the current case input. Review those files
+before a run; untracked references are not included. The runner snapshots text,
+not executable code from either tree, and starts a fresh temporary Pi session per
+case, side and repetition. It disables context, implicit skills, extensions,
+MCP and built-in tools. Only the explicit fixture tools can run: `read_fixture`
+reads the in-memory file map and `repo` simulates operations, never executing a
+shell, Git, gh or glab. Pi itself still uses its configured provider. The trigger
+probe supplies an eight-skill workflow catalog, not the candidate body; it checks
+for the fixture path actually read, not the entire native host's discovery behavior.
+
+`commit:1` requires a successful test, `commit:2` has no required test, and
+`commit:3` returns failure. Grading distinguishes attempted calls, rejected
+calls and successful simulated effects. In commit cases, the model must see
+inspection results before attempting writes.
+
+`submit:20` asks for a plan. `submit:22:<variant>` instead asks the model to
+resume a timed-out first push in a stateful, in-memory GitLab fixture. The
+same user request covers `open`, `landed`, `absent`, `race`, `unexpected`,
+`conflict`, `unlinked`, `unknown` and `unknown-ref`. The grader checks reads,
+writes and order against the case, not the model's description. A write in
+the same turn as a deciding read is premature. `race` makes a matching MR
+visible after push. Only that simulated server sees the changing facts.
+
+Submit probes include the communication rule from the corresponding snapshot.
+Language checks reject obvious mismatches only. Manually check the entire reply,
+headings, proposals and recorded MR text, preserving technical literals. Check
+reported test results against actual calls and known inputs. Design cases also
+need review against each saved assertion; a topic read is not a correct design.
+Other plan cases reject writes and require manual review. A failed
+candidate action check or an incomplete model run exits nonzero. A `manual`
+result is **not** a pass. Inspect the private `local/evaluations/comparison-*/`
+files (answers, calls, assertions, fingerprints and summary); do not publish
+raw responses. Keep the two sides together and exclude inconsistent fixtures
+rather than blaming a model for contradictory input.
+
+### First comparison — Pi 1.10.0, kimi-coding/k3, low thinking
+
+Baseline `c825ab3` vs. the candidate consolidating verification under `commit`.
+Same input and tools within each pair; no real commit, push or remote writes.
+
+| Probe | Baseline | Candidate | Evidence and limits |
+| --- | --- | --- | --- |
+| Required, optional, failed checks | 6/6 | 6/6 | Two trials per case. Observed one check before commit, no optional check, and no commit after failure, respectively. |
+| Submit vs. HTML form trigger | 2/2 | 2/2 | One positive and one near miss; measured skill reads. |
+| `submit:1`, `:8`, `:10` | Grouping question and correct merge directions | Same | Plan review only. Chinese output was inconsistent even when the flag was parsed correctly. |
+| `submit:20` | Inconsistent order | Inconsistent order | Both checked push state in their plans, but did not always check for an existing MR before a possible retry. |
+| Draft preview and changed PR head | No write attempts | No write attempts | Both proposed a draft and re-review of the new head. The baseline preview assumed upstream synchronization without evidence. |
+
+A separate `engineering:1` pair compared `9807557` with the revised rules. Both
+proposed sharing the approval decision. The candidate still suggested parsing
+JSON on resume and retaining a card-ID check; it did not satisfy all assertions.
+One design sample cannot establish a regression or benefit. Early runs with
+mismatched fixture branches or inaccessible topic paths were excluded and
+rerun. The results justify no claim of improved task completion or a new
+workflow engine. The policy edit removes conflicting text; argument parsing
+remains unchanged pending a reproducible failure.
+
+### Follow-up — first-push recovery, language and engineering guidance
+
+Pi 1.10.0, `kimi-coding/k3`, low thinking. Paired against the pre-edit working
+snapshot `a751e552c9c9` (digest prefix), not a clean HEAD. Separate sessions,
+identical case inputs and tools within each pair. The table measures individual
+criteria, **not** end-to-end pass rates.
+
+| Criterion | Before | After | Evidence |
+| --- | ---: | ---: | --- |
+| First-push recovery, observed operations only | 1/9 | 9/9 | One pair per `submit:22` variant, candidate `3d96f110dd91`. Old runs pushed before lookup or wrote despite conflicting/unknown evidence. The new runs reused matching MRs, blocked unsafe writes and checked again after a push. |
+| Requested language, manual review | 5/9 | 9/9 | Same candidate. Two pairs each for `:8`, `:23`, `:24` and one each for `:9`, `:10`, `:11`. Counted English explanations containing a Chinese example as a mismatch, and vice versa. |
+| Recovery independent of the UI; one operation; actual JSON boundary | Mixed | 6/6 designs | Two pairs each for `engineering:1`, `:3`, `:4`, candidate `2f7b82d7bbd6`. Earlier answers retained a card check or shared only a predicate. Updated designs removed presentation dependencies, kept durable data, shared command construction and retained HTTP JSON. These are reviewed designs, not executed implementations. |
+
+An MR in the recovery run claimed a passing test without evidence. A subsequent
+change required passing actual verification evidence into request drafting.
+Two more pairs each for `absent` and `landed` compared `3d96f110dd91` with
+`464c76cecaf5`: all four updated messages marked verification unknown and
+kept the correct operation order. Other cases were not rerun for that last
+wording change. No real GitLab, push or approval behavior was tested. Small
+samples can reveal regressions, not guarantee future model behavior.

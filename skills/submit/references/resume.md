@@ -1,9 +1,10 @@
 # Repeat invocations and resumed submissions
 
-Read this when step 1 finds verified Issues, branches, or PRs/MRs from an
-earlier submission of the candidate changes: a repeat invocation, a
-continuation after failure, or a prior isolated worktree submission that left
-the original changes in place.
+Resume from verified facts, not the last command's exit status. Reuse the
+recorded Issue, checkout, original and intended refs, expected commit, project
+mapping, scope and language. If a local rename is pending, recheck eligibility
+and name availability; if complete, keep the renamed branch. Do not start a
+replacement Issue or branch.
 
 Compare candidate changes with the actual content of verified associated
 branches and PRs/MRs, including merged results in the target. Use diffs and
@@ -18,14 +19,11 @@ tree or index.
   be separated reliably.
 - Do not reuse a closed or merged PR as an open submission for new work.
 
-For an interrupted in-place branch adoption, use the recorded Issue, checkout,
-old and intended refs, and push repository to verify the current local and
-remote state. If the Issue exists but the rename is pending, recheck eligibility
-and the destination name before renaming. If the rename succeeded, continue on
-the renamed branch without renaming back. If the push may have succeeded,
-verify the remote tip and Issue association before retrying or opening an MR.
-Do not create a replacement Issue or branch. Ask for the Issue or request link
-if the evidence is ambiguous.
+## Uncertain push
 
-Then continue with the remaining scope decisions in step 1. Resume from the
-first incomplete step rather than repeating successful writes.
+Use [submit's timeout checks](../SKILL.md#after-a-push-timeout) even if no
+request URL was recorded. Never batch a write with the reads that decide it.
+Use create-pr's source search, including the source project for forks; verify
+the target, diff and state. For a merged request, check inclusion in the
+target before resuming remaining work. A previously published branch that
+disappeared is not a new first push. Do not recreate it automatically.

@@ -25,7 +25,12 @@ export function legacyOverrides(legacy: LegacyMeta, shared: SharedMeta, manifest
   const old = base ?? shared
   const existing = new Set(sourceNames(legacy))
   const known = new Set([...existing, ...Object.values(legacy.Skill ?? {}), ...(base ? sourceNames(base) : [])])
-  const sources = legacy.localSkillSources.filter(source => !equal(source, old.localSkillSources.find(item => item.name === source.name)))
+  // Older complete catalogs predate document-owned short entries. Keep their short delivery.
+  const sources = legacy.localSkillSources.map(source => {
+    const current = shared.localSkillSources.find(item => item.name === source.name)
+    return source.kind === 'document' && !source.entry && current?.kind === 'document' && current.entry
+      ? { ...source, entry: current.entry } : source
+  }).filter(source => !equal(source, old.localSkillSources.find(item => item.name === source.name)))
   if (sources.length) local.localSkillSources = sources
   const removed = old.localSkillSources.filter(source => known.has(source.name) && !existing.has(source.name))
   if (removed.length) local.excludeSources = removed.map(source => source.name)
@@ -51,6 +56,12 @@ export function legacyOverrides(legacy: LegacyMeta, shared: SharedMeta, manifest
   const current = buildConfig(shared, local, manifests)
   const targets = new Map(current.linkTargets.map(target => [targetKey(target), target]))
   const choices = legacy.linkTargets.map(row => {
+    if (row.kind === 'markdown-section') {
+      const oldDocument = old.localSkillSources.find(item => item.name === row.section)
+      const resolved = targets.get(targetKey(row))
+      if (oldDocument?.kind === 'document' && row.source === (oldDocument.entry ?? oldDocument.source) && resolved?.kind === 'markdown-section')
+        return targetChoice({ ...row, source: resolved.source }, targets, known)
+    }
     const safe = row.kind === 'skill' ? { ...row, include: row.include.filter(name => !exclusive.has(name)) } : row
     return targetChoice(safe, targets, known)
   })

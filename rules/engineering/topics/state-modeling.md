@@ -14,9 +14,9 @@ Choose the representation after understanding the state relationship.
 
 ## Restoring State
 
-- Base recovery on durable business facts. Keep message IDs, labels, button names and formatted tool output out of decisions about phase, permission or what can run next.
-- Runtime state and storage can have different shapes. Give supported restore paths one explicit way to reconstruct the required facts, including defaults for older records. Make any additional inputs explicit so callers never need to know which fields a partial copy omitted.
-- Compare the next allowed actions and effects before and after a save and reload. Exercise a representative old record when supported. Recheck live preconditions such as permissions and resource versions before acting.
+- Distinguish business identity from presentation identity. A saved record key can select the work. A view key only locates something to display: neither restore nor the action should take it, validate it, or use it to look up the record. Test with the view absent and with its key changed.
+- One restore boundary reconstructs the complete record. Translate only known legacy differences; a renamed field does not imply other fields are missing. Preserve saved values. For genuinely missing facts use a documented default, retrieve them or report that recovery is blocked. Callers must not patch partial results.
+- Round-trip current and legacy records with the presentation removed. Compare the next allowed actions and effects. Recheck live preconditions when acting, including a permission or resource version that changed since the save.
 
 ## Asynchronous Ordering And Recovery
 

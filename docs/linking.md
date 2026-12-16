@@ -52,8 +52,9 @@ Override semantics ([types](../scripts/lib/metaTypes.ts)):
   `file#dotted.property.path` for JSON. `from` inherits a skill/rule row, with
   optional `dir` and per-row `exclude`. Literal `LinkTarget` objects keep their
   explicit lists. Duplicate destinations or role-only global includes fail.
-- Before retiring a destination, `unlink` with the old selection. Omitted rows
-  are not visited. Back up files first; JSON settings are not automatically undone.
+- `link` compares the selection with the last private installation record. It
+  retires recorded entries omitted from the new selection after applying the
+  new rows. Review `status` first, particularly on pre-record installations.
 
 The resolved exports are:
 
@@ -81,7 +82,12 @@ The host layout builder derives two filtered lists used by `linkTargets`:
 Sources live under `skills/`, `rules/`, `knowledge/`, and selected `vendor/`
 paths. `pnpm skills link` first renders every configured `localSkillSources`
 entry into the Git-ignored `generated/` directory, renders roles into
-`generated/agents/`, and then applies `linkTargets`. Never edit `generated/` by
+`generated/agents/`, and then applies `linkTargets`. Both link modes stage the
+entire local batch, validate entry metadata, and keep backups through directory
+replacement. A build failure leaves the prior generation intact. A replacement
+failure restores replaced directories in reverse order; inspect the reported
+backup path if restoration fails. This is not a single atomic switch across
+hosts or protection from abrupt process termination. Never edit `generated/` by
 hand; edit the source and re-run `pnpm skills link`.
 
 - **Directory sources** (`kind: 'directory'`) are skill packages such as
@@ -94,6 +100,13 @@ hand; edit the source and re-run `pnpm skills link`.
   where it is; rendering writes `generated/<name>/SKILL.md` with the configured
   title, description, and instructions, and resolves the document's relative
   links to absolute paths in this checkout.
+- The merged document's `source` supplies both the generated bundle and default
+  full-text sections. To deliver a short section, set `entry` on that document
+  to a Markdown path referencing `{{REPO_ROOT}}/generated/<name>/SKILL.md`.
+  This is how routing, workspaces and feedback keep global instructions short.
+  Local source overrides replace complete entries: keep `entry` to keep short
+  delivery; omit it for the full document. A literal custom `markdown-section`
+  target explicitly selects its own file. Default target keys follow overrides.
 - Every skill in `alwaysOnInstructionSkills` must be a document source; linking
   fails otherwise.
 - `pnpm skills validate` checks every regular bundled file for missing, stale,
@@ -114,14 +127,14 @@ what it receives. The shared defaults are:
 | `~/.gemini/GEMINI.md` | markdown-section | Same four sections for Antigravity. |
 | `~/.gemini/config/skills` | skill | `context`; Antigravity App, CLI, and IDE. Sets `createIfParentExists`. |
 | `~/.gemini/config/agents` | agent | Antigravity role definitions. |
-| `~/.gemini/config/config.json` | json-array | Adds desktop `read_file` grants for `skills/`, `agents/`, `rules/`, and `generated/` under the checkout. |
+| `~/.gemini/config/config.json` | json-array | Offers opt-in desktop `read_file` grants for `skills/`, `agents/`, `rules/`, and `generated/` under the checkout. |
 | `~/.codex/skills` | skill | `context` |
 | `~/.pi/agent/skills` | skill | `context` |
 | `~/.kimi-code/skills` | skill | All `installableSkills`, including the shared rule skills. |
 | `~/.config/opencode/skills` | skill | `normal` |
 | `~/.config/opencode/rules` | rule | `alwaysOnInstructionSkills` as `<skill>.md` |
 | `~/.config/opencode/opencode.json` | json-array | Ensures `instructions` includes `~/.config/opencode/rules/*.md`. |
-| `~/.config/opencode/opencode.json` | json-object | Sets entries under `permission.external_directory`: `'*': 'ask'`, `~/.config/opencode/**`, and the checkout's `skills/**`, `agents/**`, `rules/**`, `generated/**`, and `scripts/**` set to `allow`. |
+| `~/.config/opencode/opencode.json` | json-object | Offers opt-in `permission.external_directory` grants for `~/.config/opencode/**` and the checkout's `skills/**`, `agents/**`, `rules/**`, `generated/**`, and `scripts/**` set to `allow`. |
 | `~/.agents/skills` | skill | `context` |
 | `~/.claude/agents` | agent | Claude Code role definitions. |
 | `~/.kimi-code/agents` | agent | Kimi Code role definitions. |
@@ -147,13 +160,19 @@ Notes on the kinds:
 - **json-array** rows add missing string values to an array and leave other
   values and keys untouched. `{{REPO_ROOT}}` expands to the absolute checkout
   path.
-- **json-object** rows set each key to its configured value at a nested object
-  path and preserve unrelated keys. A key that already exists with a different
-  value is overwritten. In particular, the OpenCode row sets `'*': 'ask'` in the
-  user's global `opencode.json`, replacing any existing `'*'` value there. Keys
-  containing `{{REPO_ROOT}}` are written as `~/...` paths when the checkout is
-  under the home directory.
+- **json-object** rows preserve unrelated keys. Keys containing `{{REPO_ROOT}}`
+  use `~/...` when the checkout is under the home directory.
 - **agent** rows link rendered roles; see [Roles and teams](roles-and-teams.md).
+
+### Permission changes are opt-in
+
+Plain `link` installs instruction references but only reports missing or
+conflicting permission entries. Access may be incomplete. Check all selected
+hosts (including custom and legacy rows) before `pnpm skills link --permissions add`.
+This adds missing grants only. `--permissions replace` also authorizes replacing
+conflicting string permissions, including explicit denies. Neither option applies
+to `--target`. The new defaults never set OpenCode's global `*`; old custom rows
+may still include it. Check existing broad grants manually.
 
 ### When Destinations Are Created
 
@@ -201,18 +220,40 @@ task-triggered by design.
 pnpm skills unlink
 ```
 
-`unlink` walks the same `linkTargets` and removes only what this repository
-owns:
+`link` privately records the resolved destinations in `local/installations/`
+for the current checkout, HOME, and selection scope. Do not copy records to
+another machine. Keep this directory private and trusted. Each change records
+its intent before writing, then checks the result. If interrupted, inspect
+`pnpm skills status`; after checking no writer is running, clear any stale
+lock named by the command. The next link or unlink checks pending effects
+against the actual host before proceeding. For interrupted JSON or Markdown
+writes, both the entry and the staged file identity must match. A matching
+user edit in a different file is not proof of installation. Directory aliases
+resolve to the same physical destination. This is not a cross-host transaction.
 
-- skill, rule, and agent links that point into this checkout;
-- managed Markdown sections (including any `preferExisting` alternatives),
-  keeping the user's surrounding instructions and private workspace maps.
+`unlink` uses this history even after an exclusion, target removal or a switch
+of preferred Markdown file. It removes unchanged links and managed blocks,
+removes only array elements it added and restores the original value or absence
+of each modified JSON key. It never restores entire host files. Edited values,
+foreign links and changed blocks are retained and reported for review. A
+changed link can block relinking its directory until reviewed.
 
-`unlink` does **not** remove json-array or json-object entries. The Antigravity
-`read_file` grants, OpenCode's `instructions` glob, and OpenCode's
-`permission.external_directory` entries stay in place. Remove them manually (or,
-for the Antigravity grant, in the App's permission settings) if you no longer
-want them.
+Older links pointing into this checkout can still be recognized in selected
+directories. Without records, matching JSON settings and Markdown blocks are
+not proof of ownership. `status` also lists older section markers in the selected
+instruction files and their alternative paths. Check historical OpenCode `*`
+settings and any omitted custom destinations separately. There is no reliable
+way to recover an unknown old permission.
+
+### Adopting older sections
+
+After checking `pnpm skills status` and verifying which checkout should manage
+these files, use `pnpm skills link --adopt-matching-sections` once. This is a
+normal link plus explicit permission to record selected, previously untracked
+Markdown blocks **only when the entire marked block matches**. Adoption does
+not rewrite the block. Subsequent links can update it and unlink can remove it.
+Different blocks remain conflicts. Unselected sections and pre-existing JSON
+values are never adopted. Do not combine adoption with `--target`.
 
 ## Explicit `--target`
 
@@ -224,5 +265,7 @@ pnpm skills unlink --target <path>
 `link --target` renders sources and roles, creates the directory if needed, and
 links the full `installableSkills` list into it, without per-target filtering,
 rule linking, agents, or configuration merges. It is not a complete
-installation. `unlink --target` removes this repository's skill links and rule
+installation. Each explicit directory has a separate record; use the same path
+for removal. Keep explicit directories distinct from configured directories to
+avoid competing selections. `unlink --target` removes this repository's skill links and rule
 links from that directory and leaves foreign links untouched.

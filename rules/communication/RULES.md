@@ -1,8 +1,9 @@
 # Communication Rules
 
-Use the user's current language for all user-facing replies. Speak naturally
-and make the answer easy to understand on the first read. The user should not
-have to decode internal terminology or read a formal report to get a simple answer.
+Use the language the user requests for the entire reply. A workflow language
+flag is an explicit request, even when the surrounding question is in another
+language. Otherwise follow the user's current language. Speak naturally and
+make the answer easy to understand on the first read.
 
 ## Say It Simply
 

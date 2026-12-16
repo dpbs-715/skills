@@ -1,8 +1,12 @@
-import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, lstat, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
 import { localSkillSources as defaultLocalSkillSources } from './config.ts'
 import type { DocumentSkillSource, LocalSkillSource } from './metaTypes.ts'
+import { stageAgents } from './agents.ts'
+import { publishDirectories } from './publication.ts'
+import { validateMetadata } from './skillMetadata.ts'
+import type { ValidationIssue } from './validation.ts'
 import { assertOwnedDirectory, pathExists, repoRoot } from './utils.ts'
 
 export const REPO_ROOT_TOKEN = '{{REPO_ROOT}}'
@@ -76,7 +80,7 @@ ${documentBody}
 `
 }
 
-async function renderDirectorySkill(root: string, source: LocalSkillSource): Promise<void> {
+async function renderDirectorySkill(root: string, source: LocalSkillSource, skillDir: string): Promise<void> {
   if (source.kind !== 'directory')
     throw new Error(`Expected directory skill source: ${source.name}`)
 
@@ -85,8 +89,9 @@ async function renderDirectorySkill(root: string, source: LocalSkillSource): Pro
   if (!await pathExists(sourcePath))
     throw new Error(`Missing configured directory skill: ${source.path}/${SKILL_FILE}`)
 
-  const skillDir = join(root, GENERATED_SKILLS_DIR, source.name)
-  await rm(skillDir, { recursive: true, force: true })
+  // cp preserves a linked root; writing expanded Markdown would then mutate its source.
+  await assertOwnedDirectory(sourceDir)
+  if (!(await lstat(sourcePath)).isFile()) throw new Error(`Not a regular skill entry: ${sourcePath}`)
   await cp(sourceDir, skillDir, { recursive: true })
   for (const path of await listSkillBundleFiles(sourceDir)) {
     if (!path.toLowerCase().endsWith('.md'))
@@ -96,16 +101,22 @@ async function renderDirectorySkill(root: string, source: LocalSkillSource): Pro
   }
 }
 
-async function renderDocumentSkillSource(root: string, source: LocalSkillSource): Promise<void> {
+export async function checkDocumentEntry(root: string, source: DocumentSkillSource) {
+  if (!source.entry) return
+  const text = await readFile(join(root, source.entry), 'utf8')
+  const reference = `${REPO_ROOT_TOKEN}/${GENERATED_SKILLS_DIR}/${source.name}/${SKILL_FILE}`
+  if (!text.includes(reference)) throw new Error(`${source.entry}: short entry must reference ${reference}`)
+}
+
+async function renderDocumentSkillSource(root: string, source: LocalSkillSource, skillDir: string): Promise<void> {
   if (source.kind !== 'document')
     throw new Error(`Expected document skill source: ${source.name}`)
 
   if (!await pathExists(join(root, source.source)))
     throw new Error(`Missing configured document source: ${source.source}`)
 
-  const skillDir = join(root, GENERATED_SKILLS_DIR, source.name)
-  await rm(skillDir, { recursive: true, force: true })
-  await mkdir(skillDir, { recursive: true })
+  await checkDocumentEntry(root, source)
+  await mkdir(skillDir)
   const sourceContent = await readFile(join(root, source.source), 'utf-8')
   await writeFile(
     join(skillDir, SKILL_FILE),
@@ -133,17 +144,32 @@ export async function renderLocalSkillSources({
   root = repoRoot(),
   localSkillSources = defaultLocalSkillSources,
 }: RenderLocalSkillSourcesOptions = {}): Promise<string[]> {
-  await assertOwnedDirectory(join(root, GENERATED_SKILLS_DIR))
-  const rendered: string[] = []
+  const names = localSkillSources.map(source => source.name)
+  return publishDirectories(join(root, GENERATED_SKILLS_DIR), names, async stage => {
+    await stageSkills(root, stage, localSkillSources)
+    return [...names].sort((a, b) => a.localeCompare(b))
+  })
+}
 
-  for (const source of localSkillSources) {
-    if (source.kind === 'directory')
-      await renderDirectorySkill(root, source)
-    else
-      await renderDocumentSkillSource(root, source)
-
-    rendered.push(source.name)
+async function stageSkills(root: string, stage: string, sources: readonly LocalSkillSource[]) {
+  for (const source of sources) {
+    const directory = join(stage, source.name)
+    if (source.kind === 'directory') await renderDirectorySkill(root, source, directory)
+    else await renderDocumentSkillSource(root, source, directory)
+    const issues: ValidationIssue[] = []
+    const entry = join(source.name, SKILL_FILE)
+    validateMetadata(await readFile(join(stage, entry), 'utf8'), source.name, entry, issues)
+    if (issues.length) throw new Error(`${entry}: ${issues.map(issue => issue.message).join(' ')}`)
   }
+}
 
-  return rendered.sort((left, right) => left.localeCompare(right))
+/** Both link modes install one generation of skills and roles. */
+export async function renderLocalInstallation({
+  root = repoRoot(), localSkillSources = defaultLocalSkillSources,
+}: RenderLocalSkillSourcesOptions = {}): Promise<string[]> {
+  const names = [...localSkillSources.map(source => source.name), 'agents']
+  return publishDirectories(join(root, GENERATED_SKILLS_DIR), names, async stage => {
+    await stageSkills(root, stage, localSkillSources)
+    return stageAgents(root, stage)
+  })
 }

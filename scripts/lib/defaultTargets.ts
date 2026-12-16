@@ -1,11 +1,6 @@
-import type { LinkTarget, MarkdownSectionTarget } from './metaTypes.ts'
+import type { DocumentSkillSource, LinkTarget, MarkdownSectionTarget } from './metaTypes.ts'
 
-const sections = {
-  'communication-rules': 'rules/communication/RULES.md',
-  'agent-routing': 'rules/agent-routing/ENTRY.md',
-  'project-workspaces': 'rules/project-workspaces/ENTRY.md',
-  'skill-feedback': 'rules/skill-feedback/ENTRY.md',
-}
+const sections = ['communication-rules', 'agent-routing', 'project-workspaces', 'skill-feedback']
 
 const contextHosts: Pick<MarkdownSectionTarget, 'file' | 'preferExisting'>[] = [
   { file: '~/.codex/AGENTS.md', preferExisting: ['AGENTS.override.md'] },
@@ -13,11 +8,15 @@ const contextHosts: Pick<MarkdownSectionTarget, 'file' | 'preferExisting'>[] = [
   { file: '~/.gemini/GEMINI.md' },
 ]
 
-export function createLinkTargets(installable: readonly string[], alwaysOn: readonly string[]): readonly LinkTarget[] {
+export function createLinkTargets(installable: readonly string[], alwaysOn: readonly string[], documents: ReadonlyMap<string, DocumentSkillSource>): readonly LinkTarget[] {
   const normal = installable.filter(name => !alwaysOn.includes(name))
-  const context = installable.filter(name => !Object.hasOwn(sections, name))
-  const hostSections = (hosts: typeof contextHosts) => Object.entries(sections).flatMap(([section, source]) =>
-    hosts.map(host => ({ ...host, kind: 'markdown-section' as const, section, source })))
+  const context = installable.filter(name => !sections.includes(name))
+  const hostSections = (hosts: typeof contextHosts) => sections.flatMap(section => {
+    const document = documents.get(section)
+    if (!document && !installable.includes(section)) return []
+    if (!document) throw new Error(`Managed section ${section} must be document-backed.`)
+    return hosts.map(host => ({ ...host, kind: 'markdown-section' as const, section, source: document.entry ?? document.source }))
+  })
   return [
     ...hostSections(contextHosts.slice(0, 2)),
     ...hostSections(contextHosts.slice(2)),
@@ -42,7 +41,6 @@ export function createLinkTargets(installable: readonly string[], alwaysOn: read
     },
     {
       entries: [
-        { key: '*', value: 'ask' },
         { key: '~/.config/opencode/**', value: 'allow' },
         ...['skills', 'agents', 'rules', 'generated', 'scripts'].map(dir => ({ key: `{{REPO_ROOT}}/${dir}/**`, value: 'allow' })),
       ],

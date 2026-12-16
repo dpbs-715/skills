@@ -1,225 +1,170 @@
-import { dirname, isAbsolute, relative, sep } from 'node:path'
-
+import { mkdir } from 'node:fs/promises'
+import { dirname, resolve } from 'node:path'
+import { readAgentManifests } from '../lib/agentManifests.ts'
+import { createAgentLinks, removeAgentLinks } from '../lib/agents.ts'
 import {
+  installableSkills,
   localSkillSources as defaultLocalSkillSources,
   linkTargets as defaultLinkTargets,
 } from '../lib/config.ts'
-import { ensureJsonArrayEntries, ensureJsonObjectEntries } from '../lib/jsonConfig.ts'
-import { createAgentLinks, removeAgentLinks, renderAgents } from '../lib/agents.ts'
+import { hostDestination, inspectInstalled, prepareInstallation, retireEntries } from '../lib/installation.ts'
+import { linkDirectories, readReceipt, withInstallation, type Installation } from '../lib/installRecords.ts'
 import { createInstructionLinks, removeInstructionLinks } from '../lib/instructionLinks.ts'
-import { ensureMarkdownSection, removeMarkdownSections } from '../lib/markdownInstructions.ts'
+import { ensureJsonArrayEntries, ensureJsonObjectEntries, type PermissionMode } from '../lib/jsonConfig.ts'
+import { ensureMarkdownSection } from '../lib/markdownInstructions.ts'
 import type { LinkTarget, LocalSkillSource } from '../lib/metaTypes.ts'
-import {
-  createSkillLinks,
-  removeSkillLinks,
-} from '../lib/skillLinks.ts'
-import {
-  renderLocalSkillSources,
-  REPO_ROOT_TOKEN,
-  resolveRenderedInstructionSources,
-} from '../lib/skillRendering.ts'
+import { createSkillLinks, removeSkillLinks } from '../lib/skillLinks.ts'
+import { renderLocalInstallation, resolveRenderedInstructionSources } from '../lib/skillRendering.ts'
 import { homePath, type LinkResult } from '../lib/symlink.ts'
-import { pathExists, repoRoot } from '../lib/utils.ts'
+import { repoRoot } from '../lib/utils.ts'
 
-interface OrchestrateOptions {
+interface HostOptions {
+  permissions?: PermissionMode
+  adoptMatchingSections?: boolean
+}
+
+interface OrchestrateOptions extends HostOptions {
   localSkillSources?: readonly LocalSkillSource[]
   root?: string
   targets?: readonly LinkTarget[]
 }
 
-function homeRelativePath(path: string): string {
-  const home = homePath('~')
-  const relativePath = relative(home, path)
+type Plan = Awaited<ReturnType<typeof prepareInstallation>>
 
-  if (relativePath === '')
-    return '~'
-  if (relativePath !== '..' && !relativePath.startsWith(`..${sep}`) && !isAbsolute(relativePath))
-    return `~/${relativePath.split(sep).join('/')}`
-  return path
+async function installPlan(plan: Plan, installation: Installation, root: string, sources: readonly LocalSkillSource[], agents: string[], { permissions, adoptMatchingSections }: HostOptions = {}) {
+  const results: LinkResult[] = []
+  const protectedDirs = new Set<string>()
+  for (const item of installation.installed.values()) {
+    if (item.kind === 'link' && await inspectInstalled(item) === 'modified') protectedDirs.add(dirname(item.file))
+  }
+  for (const { target, entries, block } of plan.rows) {
+    if (target.kind === 'markdown-section') {
+      results.push(await ensureMarkdownSection(target, root, { installation, prepared: block, adoptMatchingSections }))
+    }
+    else if (target.kind === 'json-array') {
+      results.push(...await ensureJsonArrayEntries({ ...target, values: target.include, permissions, installation }))
+    }
+    else if (target.kind === 'json-object') {
+      results.push(...await ensureJsonObjectEntries({ ...target, permissions, installation }))
+    }
+    else if (installation.reserved.has(target.dir)) {
+      results.push({ target: target.dir, name: 'managed separately by --target', status: 'conflict' })
+    }
+    else if (protectedDirs.has(target.dir)) {
+      results.push({ target: target.dir, name: 'changed link; directory skipped', status: 'conflict' })
+    }
+    else {
+      await installation.apply(entries, async () => {
+        if (target.kind === 'agent') {
+          results.push(...await createAgentLinks({ format: target.format, names: agents, root, target: target.dir }))
+        }
+        else if (target.kind === 'skill') {
+          results.push(...await createSkillLinks({ root, installableSkills: target.include, targets: [target.dir] }))
+        }
+        else {
+          const instructions = resolveRenderedInstructionSources(sources, target.include)
+          results.push(...await createInstructionLinks({ root, instructions, targets: [target.dir] }))
+        }
+      })
+    }
+  }
+  results.push(...await retireEntries(installation, plan.desired))
+  return results
 }
 
-function resolveJsonObjectEntries(
-  entries: readonly { key: string, value: string }[],
-  root: string,
-): Array<{ key: string, value: string }> {
-  return entries.map(entry => ({
-    key: entry.key.includes(REPO_ROOT_TOKEN)
-      ? homeRelativePath(entry.key.replaceAll(REPO_ROOT_TOKEN, root))
-      : entry.key,
-    value: entry.value,
-  }))
-}
-
-/**
- * Link every {@link defaultLinkTargets} row to its destination, dispatching on
- * `kind`. Skill directories must exist unless creation under an existing parent
- * is explicitly enabled; rule directories are created when their parent exists.
- * Local skill sources are rendered once up front so the per-target skill
- * linking below skips re-rendering.
- */
 export async function linkAll({
-  localSkillSources = defaultLocalSkillSources,
-  root = repoRoot(),
-  targets = defaultLinkTargets,
+  localSkillSources = defaultLocalSkillSources, permissions, adoptMatchingSections, root = repoRoot(), targets = defaultLinkTargets,
 }: OrchestrateOptions = {}): Promise<LinkResult[]> {
-  await renderLocalSkillSources({ root, localSkillSources })
-  const agentNames = await renderAgents(root)
+  return withInstallation(root, 'configured', inspectInstalled, async installation => {
+    const agents = (await readAgentManifests(root)).map(role => role.name)
+    const plan = await prepareInstallation(root, targets, agents)
+    const published = await renderLocalInstallation({ root, localSkillSources })
+    return installPlan(plan, installation, root, localSkillSources, published, { permissions, adoptMatchingSections })
+  })
+}
+
+/** Pre-record installations can prove link ownership by the checkout path, not by JSON values. */
+async function removeLegacyLinks(root: string, targets: readonly LinkTarget[], installation?: Installation) {
   const results: LinkResult[] = []
-
   for (const target of targets) {
-    if (target.kind === 'markdown-section') {
-      const file = homePath(target.file)
-      if (await pathExists(dirname(file)))
-        results.push(await ensureMarkdownSection({ ...target, file }, root))
-      continue
-    }
-
-    if (target.kind === 'agent') {
-      const dir = homePath(target.dir)
-      if (!await pathExists(dirname(dir)))
-        continue
-      results.push(...await createAgentLinks({ format: target.format, names: agentNames, root, target: dir }))
-      continue
-    }
-
-    if (target.kind === 'skill') {
-      const dir = homePath(target.dir)
-      if (!await pathExists(dir)
-        && !(target.createIfParentExists && await pathExists(dirname(dir))))
-        continue
-      results.push(...await createSkillLinks({
-        root,
-        installableSkills: target.include,
-        targets: [dir],
-      }))
-      continue
-    }
-
-    if (target.kind === 'json-array') {
-      const file = homePath(target.file)
-      if (!await pathExists(dirname(file)))
-        continue
-      results.push(...await ensureJsonArrayEntries({
-        file,
-        property: target.property,
-        values: target.include.map(value => value.replaceAll(REPO_ROOT_TOKEN, () => root)),
-      }))
-      continue
-    }
-
-    if (target.kind === 'json-object') {
-      const file = homePath(target.file)
-      if (!await pathExists(dirname(file)))
-        continue
-      results.push(...await ensureJsonObjectEntries({
-        entries: resolveJsonObjectEntries(target.entries, root),
-        file,
-        path: target.path,
-      }))
-      continue
-    }
-
-    const dir = homePath(target.dir)
-    if (!await pathExists(dirname(dir)))
-      continue
-    results.push(...await createInstructionLinks({
-      instructions: resolveRenderedInstructionSources(localSkillSources, target.include),
-      root,
-      targets: [dir],
-    }))
+    if (!('dir' in target)) continue
+    const dir = await hostDestination(resolve(homePath(target.dir)))
+    if (installation?.reserved.has(dir) || (installation && [...installation.installed.values()].some(item => item.kind === 'link' && dirname(item.file) === dir))) continue
+    if (target.kind === 'agent') results.push(...await removeAgentLinks({ format: target.format, root, target: dir }))
+    else if (target.kind === 'skill') results.push(...await removeSkillLinks({ root, targets: [dir] }))
+    else results.push(...await removeInstructionLinks({ root, targets: [dir] }))
   }
-
   return results
 }
 
-/** Remove repo-owned links from every {@link defaultLinkTargets} destination. */
-export async function unlinkAll({
-  root = repoRoot(),
-  targets = defaultLinkTargets,
-}: OrchestrateOptions = {}): Promise<LinkResult[]> {
-  const results: LinkResult[] = []
-
-  for (const target of targets) {
-    if (target.kind === 'markdown-section') {
-      results.push(...await removeMarkdownSections({ ...target, file: homePath(target.file) }))
-      continue
-    }
-
-    if (target.kind === 'json-array' || target.kind === 'json-object')
-      continue
-
-    const dir = homePath(target.dir)
-    if (target.kind === 'agent')
-      results.push(...await removeAgentLinks({ format: target.format, root, target: dir }))
-    else if (target.kind === 'skill')
-      results.push(...await removeSkillLinks({ root, targets: [dir] }))
-    else
-      results.push(...await removeInstructionLinks({ root, targets: [dir] }))
-  }
-
-  return results
+export async function unlinkAll({ root = repoRoot(), targets = defaultLinkTargets }: OrchestrateOptions = {}): Promise<LinkResult[]> {
+  return withInstallation(root, 'configured', inspectInstalled, async installation => [
+    ...await retireEntries(installation, new Map()),
+    ...await removeLegacyLinks(root, targets, installation),
+  ])
 }
 
-function parseTargets(args: string[]): string[] {
+function parseOptions(args: string[], linking: boolean) {
   const targets: string[] = []
-
+  let permissions: PermissionMode | undefined
+  let adoptMatchingSections = false
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index]
-    if (arg === '--target') {
-      const value = args[index + 1]
-      if (!value)
-        throw new Error('--target requires a path')
-      targets.push(homePath(value))
-      index += 1
+    if (linking && arg === '--adopt-matching-sections' && !adoptMatchingSections) {
+      adoptMatchingSections = true
       continue
     }
-
+    if (linking && arg === '--permissions') {
+      const mode = args[++index]
+      if (permissions || (mode !== 'add' && mode !== 'replace')) throw new Error('Expected --permissions add|replace once')
+      permissions = mode
+      continue
+    }
+    if (arg === '--target') {
+      const value = args[++index]
+      if (!value || value.startsWith('--')) throw new Error('--target requires a path')
+      targets.push(resolve(homePath(value)))
+      continue
+    }
     throw new Error(`Unknown argument: ${arg}`)
   }
-
-  return targets
+  if ((permissions || adoptMatchingSections) && targets.length) throw new Error('Cannot combine host options with --target')
+  return { targets, permissions, adoptMatchingSections }
 }
 
 function printResults(results: LinkResult[]): void {
-  if (results.length === 0) {
-    console.log('No skill links changed.')
-    return
-  }
-
-  for (const result of results) {
-    console.log(`${result.status}: ${result.target}/${result.name}`)
-  }
+  if (!results.length) console.log('No skill links changed.')
+  for (const result of results) console.log(`${result.status}: ${result.target}/${result.name}`)
+  if (results.some(result => result.status === 'permission-required'))
+    console.warn('Host access may be incomplete. Review the missing grants before using link --permissions add.')
+  if (results.some(result => result.status === 'conflict'))
+    console.warn('Conflicting host settings were preserved; review them before relying on this installation.')
 }
 
 export async function runLink(args: string[]): Promise<void> {
-  const targets = parseTargets(args)
-
-  // Explicit --target keeps the legacy behavior: link the full skill set into
-  // the given directories (no per-target filtering, no rule linking).
-  if (targets.length > 0) {
-    await renderLocalSkillSources()
-    await renderAgents()
-    printResults(await createSkillLinks({ targets }))
-    return
+  const { targets, permissions, adoptMatchingSections } = parseOptions(args, true)
+  if (!targets.length) return printResults(await linkAll({ permissions, adoptMatchingSections }))
+  const root = repoRoot()
+  await renderLocalInstallation()
+  for (const target of targets) {
+    const dir = await hostDestination(target)
+    await mkdir(dir, { recursive: true })
+    const plan = await prepareInstallation(root, [{ kind: 'skill', dir, include: installableSkills }], [])
+    printResults(await withInstallation(root, dir, inspectInstalled, state => installPlan(plan, state, root, [], [])))
   }
-
-  printResults(await linkAll())
 }
 
 export async function runUnlink(args: string[]): Promise<void> {
-  const targets = parseTargets(args)
-
-  if (targets.length > 0) {
-    // An explicit --target carries no `kind`, and a directory may hold skill
-    // links (into repo `generated/`) or rule links (into repo `rules/`) — e.g.
-    // `~/.claude/rules` holds the latter. Prune both: each pruner only removes
-    // links it owns, so the absent kind and any foreign links are untouched.
-    printResults([
-      ...await removeSkillLinks({ targets }),
-      ...await removeInstructionLinks({ targets }),
-    ])
-    return
+  const { targets } = parseOptions(args, false)
+  if (!targets.length) return printResults(await unlinkAll())
+  const root = repoRoot()
+  for (const target of targets) {
+    const dir = await hostDestination(target)
+    const rows: LinkTarget[] = [{ kind: 'skill', dir, include: [] }, { kind: 'rule', dir, include: [] }]
+    if (linkDirectories((await readReceipt(root)).receipt).has(dir)) throw new Error(`Directory belongs to configured hosts, not --target: ${dir}`)
+    if (!(await readReceipt(root, dir)).original) printResults(await removeLegacyLinks(root, rows))
+    else printResults(await withInstallation(root, dir, inspectInstalled, async state => [
+      ...await retireEntries(state, new Map()), ...await removeLegacyLinks(root, rows, state),
+    ]))
   }
-
-  printResults(await unlinkAll())
 }

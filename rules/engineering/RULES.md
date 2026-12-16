@@ -10,7 +10,9 @@ For a new product, MVP, or major feature with uncertain demand, value, or adopti
 
 ## Design Before Coding
 
-Read and apply the [topics](#topics) that match the affected behavior, even for a small change to an existing flow. Trace the flow from its entry points to its outcomes. Identify who decides each rule, who performs each effect, and which contracts must hold. Look for an existing decision or command before adding another one.
+Read the [topics](#topics) that match the behavior. Trace one operation through every entry point, including recovery. Identify who constructs it, who decides whether it may run, and who performs the effect. Reuse the existing owner.
+
+For shared workflows, trace a restart with no UI or transport adapter present. Name the durable identity and state that still exist. Remove checks based on view identity entirely, including from loaders. Internal callers consume the operation's typed result directly; only real external clients need a wire format. Verify both the adapter-free path and the external contract.
 
 ## Check The Result
 

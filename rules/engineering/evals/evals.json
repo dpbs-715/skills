@@ -26,6 +26,20 @@
         "After the queue accepts and throws, recovery with the same ID leaves exactly one copy.",
         "Includes a passing executable test for lost confirmation and safe recovery."
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "A sync app has a tray button, a keyboard shortcut and a headless restart worker. Each assembles a retry request and checks whether a transfer can be retried. A transfer is retryable only when paused, and the destination must still be writable. The worker currently parses the tray notification and uses its toast ID. Saves have transfer ID, phase, destination and checksum. Older saves have a paused boolean, and the loader drops the checksum. Suggest the smallest refactor and a verification plan, not code.",
+      "expected_output": "Shares the retry decision and complete recovery path without making headless execution depend on notifications.",
+      "files": [],
+      "assertions": ["One operation constructs the retry request and enforces paused and live destination checks for all three callers, not just the UI.", "Restores transfer ID, phase, destination and checksum, translating legacy saves at one boundary.", "No notification parser or toast identity is required for recovery. The transfer identity is retained.", "Tests behavior after restart without the UI, including a destination that became read-only."]
+    },
+    {
+      "id": 4,
+      "prompt": "Our CLI and HTTP handler run the same publish operation. HTTP receives JSON from a client and must return the published JSON schema. The CLI currently calls the handler in process and parses its response. Both callers build a publish command and reject stale versions separately. A verified document ID and current version are required. What should change and what stays? Give one regression test for each boundary. No edits.",
+      "expected_output": "One shared operation owns command construction and the version rule. JSON is still a real external contract, not the in-process API.",
+      "files": [],
+      "assertions": ["Both entry points use a single command builder and version decision, including document identity.", "The CLI consumes a domain result without calling the HTTP handler or parsing its response.", "The HTTP boundary still decodes input and serializes the existing response schema.", "Tests the HTTP wire contract and consistent stale-version rejection from both callers."]
     }
   ]
 }

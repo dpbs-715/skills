@@ -41,7 +41,7 @@ async function createSourceSkill(root: string, name: string): Promise<void> {
   await mkdir(sourceDir, { recursive: true })
   await writeFile(
     join(sourceDir, 'SKILL.md'),
-    `Read \`${REPO_ROOT_TOKEN}/rules/engineering/RULES.md\`.\n`,
+    `---\nname: ${name}\ndescription: Test.\n---\nRead \`${REPO_ROOT_TOKEN}/rules/engineering/RULES.md\`.\n`,
   )
 }
 
@@ -124,7 +124,6 @@ test('linkTargets configures opencode rules and instructions together', () => {
   assert.deepEqual(opencodeInstructions.include, ['~/.config/opencode/rules/*.md'])
   assert.deepEqual(opencodePermissions.path, ['permission', 'external_directory'])
   assert.deepEqual(opencodePermissions.entries, [
-    { key: '*', value: 'ask' },
     { key: '~/.config/opencode/**', value: 'allow' },
     { key: '{{REPO_ROOT}}/skills/**', value: 'allow' },
     { key: '{{REPO_ROOT}}/agents/**', value: 'allow' },
@@ -160,7 +159,7 @@ test('renders a directory source into generated/<name>/SKILL.md with the repo ro
 
   assert.deepEqual(rendered, ['engineering-rules'])
   const skill = await readFile(join(root, 'generated', 'engineering-rules', 'SKILL.md'), 'utf-8')
-  assert.equal(skill, `Read \`${root}/rules/engineering/RULES.md\`.\n`)
+  assert.equal(skill, `---\nname: engineering-rules\ndescription: Test.\n---\nRead \`${root}/rules/engineering/RULES.md\`.\n`)
 })
 
 test('renders a document source into generated/<name>/SKILL.md', async () => {
@@ -271,7 +270,7 @@ test('links an installable skill after rendering', async () => {
   assert.deepEqual(results, [{ name: 'engineering-rules', target, status: 'linked' }])
   assert.equal(await readlink(join(target, 'engineering-rules')), source)
   const skill = await readFile(join(source, 'SKILL.md'), 'utf-8')
-  assert.equal(skill, `Read \`${root}/rules/engineering/RULES.md\`.\n`)
+  assert.equal(skill, `---\nname: engineering-rules\ndescription: Test.\n---\nRead \`${root}/rules/engineering/RULES.md\`.\n`)
 })
 
 test('discovers directories that contain SKILL.md', async () => {
@@ -359,6 +358,32 @@ test('linkAll links existing skill dirs, skips missing ones, and writes always-o
   )
 })
 
+test('link requires explicit permission changes even for legacy wildcard and desktop grants', async () => {
+  const root = await createTempDir('skills-grants-')
+  const file = join(root, 'host.json')
+  const original = '{"permission":{"external_directory":{"*":"deny"}},"theme":"custom"}'
+  await writeFile(file, original)
+  const targets = [
+    { kind: 'json-object', file, path: ['permission', 'external_directory'], entries: [{ key: '*', value: 'ask' }, { key: 'test/**', value: 'allow' }] },
+    { kind: 'json-array', file, property: ['userSettings', 'globalPermissionGrants', 'allow'], include: ['read_file(test)'] },
+  ] as const
+  const options = { root, targets, localSkillSources: [] }
+  const results = await linkAll(options)
+  assert.equal(await readFile(file, 'utf8'), original)
+  assert.ok(results.some(result => result.status === 'permission-required'))
+  assert.ok(results.some(result => result.status === 'conflict'))
+  await linkAll({ ...options, permissions: 'add' })
+  const granted = JSON.parse(await readFile(file, 'utf8'))
+  assert.deepEqual(granted.permission.external_directory, { '*': 'deny', 'test/**': 'allow' })
+  assert.deepEqual(granted.userSettings.globalPermissionGrants.allow, ['read_file(test)'])
+  assert.equal(granted.theme, 'custom')
+  await linkAll({ ...options, permissions: 'replace' })
+  assert.equal(JSON.parse(await readFile(file, 'utf8')).permission.external_directory['*'], 'ask')
+  await writeFile(file, '{invalid')
+  await assert.rejects(linkAll({ ...options, permissions: 'add' }))
+  assert.equal(await readFile(file, 'utf8'), '{invalid')
+})
+
 test('linkAll writes configured JSON array entries when the config parent exists', async () => {
   const root = await createTempDir('skills-repo-')
   const home = await createTempDir('skills-home-')
@@ -384,7 +409,7 @@ test('linkAll writes configured JSON array entries when the config parent exists
     },
   ]
 
-  await linkAll({ root, targets, localSkillSources: [] })
+  await linkAll({ root, targets, localSkillSources: [], permissions: 'add' })
 
   const config = JSON.parse(await readFile(configFile, 'utf-8')) as {
     $schema: string
@@ -404,13 +429,14 @@ test('linkAll writes configured JSON array entries when the config parent exists
 test('linkAll writes repo-root JSON object keys relative to home when possible', async () => {
   const home = process.env.HOME
   assert.ok(home)
-  const root = join(home, 'repo-under-home')
+  const root = await mkdtemp(join(home, '.test-repo-under-home-'))
+  temporaryPaths.push(root)
   const configHome = await createTempDir('skills-home-')
   const configFile = join(configHome, '.config', 'opencode', 'opencode.json')
   await mkdir(dirname(configFile), { recursive: true })
 
   await linkAll({
-    root,
+    root, permissions: 'add',
     targets: [
       {
         entries: [{ key: '{{REPO_ROOT}}/skills/**', value: 'allow' }],
@@ -428,7 +454,7 @@ test('linkAll writes repo-root JSON object keys relative to home when possible',
     }
   }
   assert.deepEqual(config.permission.external_directory, {
-    '~/repo-under-home/skills/**': 'allow',
+    [`~${root.slice(home.length)}/skills/**`]: 'allow',
   })
 })
 
@@ -626,6 +652,7 @@ test('merges JSON object config entries without disturbing unrelated keys', asyn
   }, null, 2))
 
   const results = await ensureJsonObjectEntries({
+    permissions: 'add',
     entries: [
       { key: '*', value: 'ask' },
       { key: '/Users/me/skills/skills/**', value: 'allow' },

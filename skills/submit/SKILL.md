@@ -7,6 +7,12 @@ description: Submit existing changes through an Issue, associated branch, commit
 
 Requires Git and either GitHub CLI (`gh`) or GitLab CLI (`glab`).
 
+**Response language:** `-ch` means Chinese even for an English prompt;
+`-en` means English even for a Chinese prompt. The option controls the whole
+reply from its first line, including simulations and previews, not just Git
+content. On continuation, keep the same submission's previous explicit choice
+unless changed. Otherwise default to English.
+
 Turn existing changes into one or more reviewable PRs/MRs with associated Issues
 and branches. Load the applicable workflow instructions once per submission.
 Batch independent reads with the initial repository inspection. On continuation,
@@ -36,12 +42,13 @@ $submit to develop -ch
 Plain `submit to <target>` leaves the PR/MR open.
 
 Use the current working tree and relevant current-branch commits as input.
-Recognize `-ch` and `-en` anywhere and remove them before parsing the targets.
-Default to English; `-ch` selects Chinese and `-en` selects English. Forward
-the selected flag to every underlying skill. Apply it to Issue and PR/MR titles
-and authored bodies, commit message content, and results. Preserve identifiers,
-required template text, and Conventional Commit tokens as the underlying
-skills require.
+Extract the language flag anywhere before parsing targets. Forward the resolved
+flag to every handoff. Write all headings, questions, previews, blockers,
+reports and proposed or published text in that language, including Issue and
+PR/MR titles and bodies, reviews and commit subjects. Keep branch names,
+identifiers, commands, mandatory template text and Conventional Commit tokens
+intact. For example, with `-ch` write `docs: 修正 README.md 中的拼写错误`,
+not `docs: fix typo` followed by a promise to use Chinese.
 
 Resolve the target from the explicit argument, then a documented project
 submission target, then the repository's actual default branch. Validate refs
@@ -79,10 +86,33 @@ from verified repository evidence or user-provided links. For a GitLab host,
 read [the GitLab host checks](references/gitlab.md) before making API reads,
 including in previews.
 
-When that finds verified Issues, branches, or PRs/MRs from an earlier
-submission of these changes (a repeat invocation, a continuation, or a prior
-isolated worktree submission that left the original changes in place), read
-[the resume rules](references/resume.md) and follow them before settling scope.
+For repeat or interrupted submissions, read [the resume rules](references/resume.md)
+before settling scope.
+
+### After a push timeout
+
+A timeout does not authorize a retry. First inspect the **current checkout**
+(branch, HEAD, status and diff), the **exact remote ref** on the push project,
+and **existing PRs/MRs** from that source in the target project, across target
+branches. Wait for all three results. Neither a recorded mapping nor a local
+commit proves publication.
+
+For an adopted branch's first push, use this decision table in order. It takes
+precedence over the normal push and request creation defaults:
+
+| Observed state | Only permitted next action |
+| --- | --- |
+| Any check unavailable, local scope changed, or unexpected remote tip (even an ancestor) | Stop without writing. Report what needs verification. |
+| A request from this source targets a different branch or covers different work | Stop and ask about that request. It is **not** a missing request. Do not open a parallel one. |
+| Remote ref exists but the server has not confirmed the Issue association | Stop. Even an exact HEAD match does **not** permit creating an MR. |
+| Expected tip, scope and association; matching open request | Reuse it. Do not push or create. |
+| Expected tip, scope and association; confirmed no request | Skip push; proceed to step 4 only. |
+| Both ref and request confirmed absent | Normal push to the recorded ref only. Repeat the remote checks before step 4. |
+
+For any other combination, reconcile the evidence without writing. Never
+suggest a forced update to resolve uncertainty. Preview remains read-only.
+
+### Scope decisions
 
 If there are no new changes and no verified submission with unfinished steps,
 return verified existing results when applicable or say there is nothing to
@@ -179,19 +209,23 @@ ambiguous transfers instead of repairing history or broadening the group.
 Verify the branch association and confirm its diff and outgoing commits contain
 only the confirmed scope. For an adopted GitLab branch, validate the planned
 association before committing and verify it on the server after the first push.
-Run cpush on the planned branch with the resolved push destination, selected
-language, and group scope. Never run an initial cpush on the PR/MR target branch.
-Already committed changes do not need another commit.
+Run cpush only for outstanding work on the planned source branch, with the
+resolved push destination, selected language and group scope. Skip completed
+commits and verified pushes. Never run an initial cpush on the PR/MR target.
 
-Follow commit's verification rules and repository-required checks. Do not run
-tests merely because this wrapper was invoked or claim unperformed checks.
+Use commit's verification policy without adding another test pass.
 
 ## 4. Create the linked PR/MR
 
-Once the remote source and its Issue association are verified, run create-pr
-with the explicit source branch, resolved target, Issue reference, and selected
-language. Its push phase should recognize the already synchronized branch. In
-ordinary submission and `then merge`, use a closing Issue reference only when
+After pushing, refresh the remote tip, Issue association and PR/MR search.
+An earlier empty search may be stale. Require a verified source and association
+and no conflicting request before creating anything. Run create-pr with the
+explicit source branch, resolved target, Issue reference and selected language.
+Pass only observed check results for that revision into the request body.
+An existing commit is not evidence that tests passed; if results are missing,
+mark verification as unknown. Do not push an already synchronized branch.
+
+In ordinary submission and `then merge`, use a closing Issue reference only when
 the PR/MR completes the Issue. Use a non-closing reference for partial work and
 for every request in the two-stage merge workflow.
 
@@ -222,12 +256,14 @@ if the checkout is clean. This mode adds no promotion or branch cleanup step.
 For two named targets, continue with the two-stage guide after step 5.
 Verified previous requests can resume the remaining stages with a clean checkout.
 
-Report each group's Issue URL, branch and target, commit identifiers, PR/MR URL,
-and actual verification result. Distinguish created resources from reused ones
+Report verified Issue and PR/MR links, branch and target, commit identifiers,
+and actual check results. Use IDs if URLs are unavailable; never invent links.
+A closing reference is not a closed Issue.
+Distinguish created resources from reused ones
 and report both names for any in-place rename. If isolated worktrees were used,
 report their paths, the step 5 backup path, the original file paths cleaned, and
 any retained duplicates and the reason.
 
-On failure, stop subsequent groups and identify completed steps and the blocked
-step. Preserve created resources. On continuation, inspect current state and
-resume from the first incomplete step rather than repeating successful writes.
+On failure, stop subsequent groups. Report completed and blocked steps and
+preserve created resources. On continuation, start with step 1, not the last
+command. Use the selected language for the response itself, not just its drafts.

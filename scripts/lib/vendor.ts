@@ -1,4 +1,4 @@
-import { copyFile, lstat, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { copyFile, lstat, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, posix, relative, resolve } from 'node:path'
 
 import { vendors as defaultVendors } from './config.ts'
@@ -8,7 +8,8 @@ import { assertVendorMappings } from './skillRegistry.ts'
 import { validateMetadata } from './skillMetadata.ts'
 import type { ValidationIssue } from './validation.ts'
 import { GENERATED_SKILLS_DIR, SKILL_FILE } from './skillRendering.ts'
-import { assertOwnedDirectory, execFileText, pathExists, repoRoot } from './utils.ts'
+import { publishDirectories } from './publication.ts'
+import { execFileText, pathExists, repoRoot } from './utils.ts'
 
 export type { VendorSkillMeta }
 
@@ -102,11 +103,7 @@ export async function vendorBundle(root: string, name: string, vendor: VendorSki
 /** Prepare an entire source before replacing any of its bundles. Keep backups until the gitlink is saved. */
 async function publish(root: string, bundles: VendorBundle[], sha: string, afterPublish?: () => Promise<void>): Promise<void> {
   const generated = join(root, GENERATED_SKILLS_DIR)
-  await mkdir(generated, { recursive: true })
-  await assertOwnedDirectory(generated)
-  const stage = await mkdtemp(join(generated, '.sync-'))
-  const replaced: { target: string, backup?: string }[] = []
-  try {
+  await publishDirectories(generated, bundles.map(bundle => bundle.outputSkill), async stage => {
     for (const bundle of bundles) {
       const output = join(stage, bundle.outputSkill)
       for (const [path, file] of bundle.files) {
@@ -119,32 +116,7 @@ async function publish(root: string, bundles: VendorBundle[], sha: string, after
       if (issues.length) throw new Error(`${entry}: ${issues.map(issue => issue.message).join(' ')}`)
       await writeFile(join(output, 'SYNC.md'), syncInfo(bundle, sha))
     }
-    for (const { outputSkill } of bundles) {
-      const target = join(generated, outputSkill)
-      const backup = await pathExists(target) ? join(stage, `.previous-${outputSkill}`) : undefined
-      if (backup) {
-        if (!(await lstat(target)).isDirectory()) throw new Error(`Refusing to replace non-directory: ${target}`)
-        await rename(target, backup)
-      }
-      replaced.push({ target, backup })
-      await rename(join(stage, outputSkill), target)
-    }
-    await afterPublish?.()
-  }
-  catch (error) {
-    try {
-      for (const { target, backup } of replaced.reverse()) {
-        await rm(target, { recursive: true, force: true })
-        if (backup) await rename(backup, target)
-      }
-    }
-    catch (restoreError) {
-      throw new Error(`${error}; restore failed: ${restoreError}. Inspect backups in ${stage}.`, { cause: restoreError })
-    }
-    await rm(stage, { recursive: true, force: true })
-    throw error
-  }
-  await rm(stage, { recursive: true, force: true }).catch(error => console.warn(`Published; remove temporary backups at ${stage}: ${error}`))
+  }, afterPublish)
 }
 
 export async function syncVendorSkills({

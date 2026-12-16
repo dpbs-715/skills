@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, readlink, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readlink, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -194,7 +194,7 @@ test('links only owned agent files and removes them safely', async () => {
 
 test('the link command installs and uninstalls an agent target', async () => {
   const root = await fixture()
-  const configDir = await mkdtemp(join(tmpdir(), 'skills-agent-config-'))
+  const configDir = await realpath(await mkdtemp(join(tmpdir(), 'skills-agent-config-')))
   const target = join(configDir, 'agents')
   const targets = [{ dir: target, format: 'opencode', kind: 'agent' }] as const
   try {

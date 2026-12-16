@@ -7,7 +7,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "skills": "node scripts/skills.ts"
+    "skills": "node scripts/skills.ts",
+    "eval:compare": "node scripts/evaluations/compare.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

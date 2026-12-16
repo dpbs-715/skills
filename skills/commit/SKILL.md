@@ -43,7 +43,9 @@ prefix stays English; the subject after the colon is Chinese.
 
 ## Verification
 
-Do not run tests by default. Run tests or validation only when the user asks.
+Before committing, run checks required by the repository or requested by the
+user. Stop if a required check fails or cannot run. Otherwise do not add checks
+just because commit was invoked. Report only checks actually performed.
 
 ## Commit Message
 
