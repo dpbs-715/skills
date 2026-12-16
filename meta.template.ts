@@ -38,7 +38,6 @@ export const localSkillSources = [
   directory('commit'),
   directory('dcr'),
   directory('mock'),
-  directory('no-prose'),
   directory('project-init'),
   {
     description: 'Discover related repositories before starting work and load their instructions and tool configuration when needed. Applies to every new session and working-directory change; initialization remains user-triggered through project-init.',

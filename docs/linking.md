@@ -25,7 +25,7 @@ Example `meta.ts` (only the specified destinations are selected):
 import type { LocalMeta } from './scripts/lib/metaTypes.ts'
 
 export default {
-  excludeSkills: ['no-prose'],
+  excludeSkills: ['mock'],
   linkTargets: [
     '~/.pi/agent/AGENTS.md#communication-rules',
     '~/.pi/agent/AGENTS.md#agent-routing',
