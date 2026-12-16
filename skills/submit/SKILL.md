@@ -8,10 +8,16 @@ description: Submit existing changes through an Issue, associated branch, commit
 Requires Git and either GitHub CLI (`gh`) or GitLab CLI (`glab`).
 
 **Response language:** `-ch` means Chinese even for an English prompt;
-`-en` means English even for a Chinese prompt. The option controls the whole
-reply from its first line, including simulations and previews, not just Git
-content. On continuation, keep the same submission's previous explicit choice
-unless changed. Otherwise default to English.
+`-en` means English even for a Chinese prompt. Extract the flag anywhere before
+parsing targets. It controls the whole reply from its first line, including
+simulations, previews, headings, questions, blockers and reports, plus proposed
+or published text: Issue and PR/MR titles and bodies, reviews and commit
+subjects. Forward it to every handoff. Keep branch names, identifiers, commands,
+mandatory template text and Conventional Commit tokens intact. For example,
+with `-ch` write `docs: 修正 README.md 中的拼写错误`, not `docs: fix typo`
+followed by a promise to use Chinese. On continuation, keep the same
+submission's previous explicit choice unless changed. Otherwise default to
+English.
 
 Turn existing changes into one or more reviewable PRs/MRs with associated Issues
 and branches. Load the applicable workflow instructions once per submission.
@@ -42,13 +48,6 @@ $submit to develop -ch
 Plain `submit to <target>` leaves the PR/MR open.
 
 Use the current working tree and relevant current-branch commits as input.
-Extract the language flag anywhere before parsing targets. Forward the resolved
-flag to every handoff. Write all headings, questions, previews, blockers,
-reports and proposed or published text in that language, including Issue and
-PR/MR titles and bodies, reviews and commit subjects. Keep branch names,
-identifiers, commands, mandatory template text and Conventional Commit tokens
-intact. For example, with `-ch` write `docs: 修正 README.md 中的拼写错误`,
-not `docs: fix typo` followed by a promise to use Chinese.
 
 Resolve the target from the explicit argument, then a documented project
 submission target, then the repository's actual default branch. Validate refs
@@ -87,30 +86,9 @@ read [the GitLab host checks](references/gitlab.md) before making API reads,
 including in previews.
 
 For repeat or interrupted submissions, read [the resume rules](references/resume.md)
-before settling scope.
-
-### After a push timeout
-
-A timeout does not authorize a retry. First inspect the **current checkout**
-(branch, HEAD, status and diff), the **exact remote ref** on the push project,
-and **existing PRs/MRs** from that source in the target project, across target
-branches. Wait for all three results. Neither a recorded mapping nor a local
-commit proves publication.
-
-For an adopted branch's first push, use this decision table in order. It takes
-precedence over the normal push and request creation defaults:
-
-| Observed state | Only permitted next action |
-| --- | --- |
-| Any check unavailable, local scope changed, or unexpected remote tip (even an ancestor) | Stop without writing. Report what needs verification. |
-| A request from this source targets a different branch or covers different work | Stop and ask about that request. It is **not** a missing request. Do not open a parallel one. |
-| Remote ref exists but the server has not confirmed the Issue association | Stop. Even an exact HEAD match does **not** permit creating an MR. |
-| Expected tip, scope and association; matching open request | Reuse it. Do not push or create. |
-| Expected tip, scope and association; confirmed no request | Skip push; proceed to step 4 only. |
-| Both ref and request confirmed absent | Normal push to the recorded ref only. Repeat the remote checks before step 4. |
-
-For any other combination, reconcile the evidence without writing. Never
-suggest a forced update to resolve uncertainty. Preview remains read-only.
+before settling scope. If any push timed out or its result is uncertain, follow
+[the uncertain push checks](references/resume.md#uncertain-push) before any
+further write; a timeout never authorizes a retry.
 
 ### Scope decisions
 
@@ -266,4 +244,4 @@ any retained duplicates and the reason.
 
 On failure, stop subsequent groups. Report completed and blocked steps and
 preserve created resources. On continuation, start with step 1, not the last
-command. Use the selected language for the response itself, not just its drafts.
+command.

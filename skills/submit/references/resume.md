@@ -21,9 +21,29 @@ tree or index.
 
 ## Uncertain push
 
-Use [submit's timeout checks](../SKILL.md#after-a-push-timeout) even if no
-request URL was recorded. Never batch a write with the reads that decide it.
+A timeout does not authorize a retry, even if no request URL was recorded.
+First inspect the **current checkout** (branch, HEAD, status and diff), the
+**exact remote ref** on the push project, and **existing PRs/MRs** from that
+source in the target project, across target branches. Wait for all three
+results. Never batch a write with the reads that decide it. Neither a recorded
+mapping nor a local commit proves publication.
+
 Use create-pr's source search, including the source project for forks; verify
 the target, diff and state. For a merged request, check inclusion in the
 target before resuming remaining work. A previously published branch that
 disappeared is not a new first push. Do not recreate it automatically.
+
+For an adopted branch's first push, use this decision table in order. It takes
+precedence over the normal push and request creation defaults:
+
+| Observed state | Only permitted next action |
+| --- | --- |
+| Any check unavailable, local scope changed, or unexpected remote tip (even an ancestor) | Stop without writing. Report what needs verification. |
+| A request from this source targets a different branch or covers different work | Stop and ask about that request. It is **not** a missing request. Do not open a parallel one. |
+| Remote ref exists but the server has not confirmed the Issue association | Stop. Even an exact HEAD match does **not** permit creating an MR. |
+| Expected tip, scope and association; matching open request | Reuse it. Do not push or create. |
+| Expected tip, scope and association; confirmed no request | Skip push; proceed to step 4 only. |
+| Both ref and request confirmed absent | Normal push to the recorded ref only. Repeat the remote checks before step 4. |
+
+For any other combination, reconcile the evidence without writing. Never
+suggest a forced update to resolve uncertainty. Preview remains read-only.
