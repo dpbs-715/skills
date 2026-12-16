@@ -23,7 +23,8 @@ Don't build ahead:
 - No speculative features, options, or abstractions for hypothetical futures (YAGNI).
 - Solve the concrete case now; generalize when a second real case actually appears.
 
-Cut dead weight:
+Revisit scope as the implementation takes shape:
 
-- Delete aspirational scaffolding that was declared but never implemented.
-- Keep implemented-but-unused code that works and has a plausible consumer; remove it once it clearly has none.
+- Before adding a flag, exception or layer, check whether changing the existing decision or deriving the value would solve the same case.
+- Once callers have moved, remove superseded branches and unused scaffolding in scope. Check indirect callers, external contracts and existing data first. Keep a compatibility path while a supported consumer needs it and identify what would make it safe to remove.
+- Keep independent checks that protect different boundaries or failure modes. Judge simplification by how many places must agree on a decision. A smaller diff or fewer lines alone says little about that cost.

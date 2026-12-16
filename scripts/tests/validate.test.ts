@@ -250,6 +250,27 @@ test('reports loose generated files and stale contents in document packages', as
   assert.equal(result.ok, false)
 })
 
+test('validates rule cases beside RULES.md without publishing them in the generated skill', async () => {
+  const root = await createTempDir('skills-validate-')
+  const rule: LocalSkillSource = {
+    kind: 'document', name: skillName, source: defaultRuleSource, title: 'Engineering', description: 'Test.', instructions: [],
+  }
+  const options = { root, localSkillSources: [rule], agentOnlySkills: [], installableSkills: [skillName] }
+  await writeRepoFile(root, rule.source, '# Engineering\n')
+  const path = 'rules/engineering/evals/evals.json'
+  await writeRepoFile(root, path, JSON.stringify({
+    skill_name: skillName,
+    evals: [{ id: 1, prompt: 'Review the patch.', expected_output: 'Find the bug.', files: ['evals/sample.diff'] }],
+  }))
+  await renderLocalSkillSources(options)
+  const result = await validateSkills(options)
+  assert.deepEqual(issueCodes(result), ['invalid-evaluation'])
+  assert.equal(result.issues[0].path, path)
+
+  await writeRepoFile(root, 'rules/engineering/evals/sample.diff', '+ change\n')
+  assert.deepEqual(await validateSkills(options), { issues: [], ok: true })
+})
+
 test('reports missing inline and reference-style Markdown destinations in both bundles', async () => {
   const { root, options } = await createValidRepo()
   await writeRepoFile(root, 'skills/engineering-rules/references/guide.md', '[Missing](missing.md#part)\n[Named][guide]\n\n[guide]: <missing space.md> "Title"\n')

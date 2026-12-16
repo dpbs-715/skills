@@ -1,12 +1,17 @@
 # Skill evaluations
 
-`npm test` and `pnpm skills validate` check local evaluation JSON, matching skill
+`pnpm test` and `pnpm skills validate` check local evaluation JSON, matching skill
 names, unique IDs, required case fields, assertions when present, and portable
 input files. They do not run a model or establish that a skill behaves correctly.
 
-Keep behavior cases in `skills/<name>/evals/evals.json`. Each case has `id`,
-`prompt`, `expected_output`, `files`, and preferably short, independently
-checkable `assertions`. Input files are relative to the skill bundle. Keep
+Keep `evals/evals.json` beside the source `SKILL.md` for directory skills
+or `RULES.md` for registered rules. Use the registered skill name and resolve
+inputs relative to that source directory. For example, the
+[engineering cases](../rules/engineering/evals/evals.json) use
+`engineering-rules`. Rule cases stay in the source tree.
+
+Each case has `id`, `prompt`, `expected_output`, `files`, and preferably
+short, independently checkable `assertions`. Keep
 trigger cases in `evals/trigger-evals.json` as an array of `query` and boolean
 `should_trigger` entries. Include near misses that share vocabulary but need a
 different workflow, alongside positive cases.
@@ -14,7 +19,9 @@ different workflow, alongside positive cases.
 For a behavior evaluation:
 
 1. Select the cases affected by the change. Snapshot the old skill bundle before
-   editing when comparing versions; keep both versions' input fixtures identical.
+   editing and keep both versions' input fixtures identical. For rule comparisons,
+   snapshot the topics too and render each entry against its own source tree.
+   A copied generated entry can still point at the live topics.
 2. Run old and updated versions in separate, fresh agent contexts using the same
    model and tool inventory. Give each run its skill path and case input. Use
    temporary repositories and fake CLIs for workflow cases; never use live

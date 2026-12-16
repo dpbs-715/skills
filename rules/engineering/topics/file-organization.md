@@ -12,9 +12,9 @@ Use size and mixed responsibilities as mandatory split-evaluation triggers, not 
 - A single function, orchestrator, or dispatcher exceeds ~100–120 lines.
 - A single UI container mixes state, side effects/subscriptions, and rendering for multiple independent user or business flows.
 
-When a target crosses a checkpoint, do not append a new independent sub-flow, command, handler, branch, or unrelated section to the end before evaluating a split. First extract a clear responsibility boundary—or place the new capability in its own focused module and wire it from the existing entry—before adding behavior.
+At a checkpoint, identify the decisions that change independently. Before adding an independent flow, command or handler, extract its responsibility or place it in a focused module and wire it from the existing entry. Keep a cohesive change local when splitting would scatter one rule.
 
-Very large feature files should be split by sub-feature, flow, or responsibility. Keeping a file above a checkpoint is acceptable only when it serves one genuinely cohesive concern, not as a shortcut for a smaller diff.
+After a split, trace one affected decision. Check whether each extracted unit receives only the data and capabilities it needs and whether its caller still repeats the decision. Moving code while retaining the same shared mutable context may improve navigation. Describe that benefit accurately.
 
 ## Thin Entry Points And Module Roots
 

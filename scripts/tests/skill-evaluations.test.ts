@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
-import { validateSkillEvaluations } from '../lib/skillEvaluations.ts'
+import { validateSkillEvaluations, validateSourceEvaluations } from '../lib/skillEvaluations.ts'
 import { localSkillSources } from '../lib/config.ts'
 import { repoRoot } from '../lib/utils.ts'
 
@@ -51,10 +51,8 @@ test('rejects inputs that escape through a symlink and malformed trigger cases',
 })
 
 test('repository evaluation fixtures stay valid', async () => {
-  for (const source of localSkillSources) {
-    if (source.kind === 'directory')
-      assert.deepEqual(await validateSkillEvaluations(join(repoRoot(), source.path), source.name), [], source.name)
-  }
+  for (const source of localSkillSources)
+    assert.deepEqual(await validateSourceEvaluations(repoRoot(), source), [], source.name)
 })
 
 test.after(async () => {

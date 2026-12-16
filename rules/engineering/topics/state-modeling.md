@@ -7,10 +7,16 @@ Choose the representation after understanding the state relationship.
 - Keep each state owner responsible for one cohesive domain.
 - Keep source state minimal and derive views from it instead of synchronizing duplicate representations.
 - Model mutually exclusive states with one discriminator rather than several booleans that can contradict each other.
-- When transitions preserve invariants, expose readonly state and mutate it through named domain actions.
+- For a lifecycle with restricted transitions, expose readonly state and enforce the allowed source state, event and required data in the owning action or type. Cover forbidden transitions, including late events after completion. Make intentional retry or reopening explicit. A simple switch needs no state machine framework.
 - Split state owners when their data, transitions, and consumers form independent responsibilities.
 - Name the authoritative owner that accepts writes for each business fact. Other layers send commands or read projections rather than independently accepting the same mutation.
 - Distinguish local drafts and optimistic views from accepted business state. Define how confirmation or rejection reconciles them without creating a second authoritative queue or cache.
+
+## Restoring State
+
+- Base recovery on durable business facts. Keep message IDs, labels, button names and formatted tool output out of decisions about phase, permission or what can run next.
+- Runtime state and storage can have different shapes. Give supported restore paths one explicit way to reconstruct the required facts, including defaults for older records. Make any additional inputs explicit so callers never need to know which fields a partial copy omitted.
+- Compare the next allowed actions and effects before and after a save and reload. Exercise a representative old record when supported. Recheck live preconditions such as permissions and resource versions before acting.
 
 ## Asynchronous Ordering And Recovery
 

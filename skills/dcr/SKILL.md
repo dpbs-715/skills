@@ -67,6 +67,25 @@ Inspect affected files, nearby call sites, relevant tests, types, schemas,
 configuration, and data contracts as needed. Use search tools to trace renamed
 symbols, changed APIs, and behavior that crosses file boundaries.
 
+## Refactors And Workflow Changes
+
+Apply the matching [engineering rules]({{REPO_ROOT}}/rules/engineering/RULES.md)
+to the changed paths. Choose checks that fit the diff.
+
+- For a refactor, compare the stated goal with one concrete change to a rule.
+  Trace who decides it before and after, including callers that still use the
+  old path. Distinguish a supported compatibility adapter from a competing
+  decision. A file move alone proves only that the code moved.
+- For state or protocol changes, follow a supported event through execution,
+  persistence and recovery. Check whether an invalid transition is now
+  reachable or an internal decision depends on presentation or wire text.
+- For writes and fallbacks, trace a failure after the effect or during setup.
+  Check what the caller records, displays and may repeat.
+
+Tie each finding to a changed line and a concrete consequence or unmet
+requirement. Keep unrelated debt out of the review. File counts, abstraction
+preferences and unchanged safeguards alone do not justify findings.
+
 ## Review Priorities
 
 Prioritize concrete risks:

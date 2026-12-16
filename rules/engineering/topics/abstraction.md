@@ -1,33 +1,15 @@
 # Abstraction
 
-Prefer intentional abstraction over long literal procedures.
+Introduce an abstraction when you can name the decision it centralizes, the variation it isolates or the dependency callers can stop knowing about. Check the resulting call sites. If callers still repeat the same branching or supply a whole workflow context for a small rule, reconsider the boundary.
 
-Prefer modeling stable concepts as classes/objects/configs over writing long procedural code.
-
-Use abstraction/patterns when:
-
-- They remove branching, repetition, or scattered rules.
-- The domain has stable roles, strategies, states, or workflows.
-- The resulting code is easier to read at the call site.
-
-Avoid when:
-
-- The pattern is only decorative.
-- The abstraction hides simple logic behind more indirection.
-- The domain boundary is still unclear.
-
-Prefer:
-
-- Domain concepts over generic helpers.
-- Small composable units over long imperative flows.
-- Clear names that explain the design.
-- Shared context (roots, base paths, config) resolved from one fixed anchor over values derived from each caller's location.
+- Use domain names for stable roles, strategies and actions. Keep a simple procedure together when extra indirection hides the logic.
+- Resolve shared context such as roots, base paths and configuration from one fixed anchor.
 
 ## Workflow Responsibilities
 
-- When designing, extending, or consolidating a flow, identify what varies by business variant, what each entry point decides, and which operations they can share. Keep related variant decisions together and entry-specific responses with the entry point.
+- Trace other callers of the same operation, including alternate views, automation and recovery. Share equivalent command construction and decisions at their nearest common owner. Keep genuine differences such as input collection, authorization context and presentation explicit.
 - Check the boundaries with two changes. Adding a variant that uses the same operation should only affect its own behavior and wiring. Changing how an entry point responds should be independent of the business operation.
-- Give callers distinct outcomes when they need to respond differently, such as when there is no work to do or execution fails.
+- Return a domain result that carries the facts callers need. Encode it as tool output, JSON or display text at the relevant adapter. Internal callers should use the result directly. Parse external protocols once at their boundary.
 
 ## Integration Boundaries
 

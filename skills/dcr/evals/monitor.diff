@@ -1,0 +1,20 @@
+diff --git a/monitor.js b/monitor.js
+--- a/monitor.js
++++ b/monitor.js
+@@ -1,10 +1,14 @@
+ const waitingCard = job => job.cardId.startsWith('wait-')
++const waiting = job => job.version === 1
++  ? waitingCard(job)
++  : job.phase === 'waiting'
+-export const open = job => waitingCard(job) && monitor(job)
++export const open = job => waiting(job) && monitor(job)
+ export const restore = job => waitingCard(job) && monitor(job)
+ async function monitor(job) {
+   const lines = await history(job.id)
+   render(lines)
+-  await subscribe(job.id, append)
++  // Keep the history available offline.
++  await subscribe(job.id, append).catch(() => {})
+   badge('live')
+   return lines
+ }

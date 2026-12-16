@@ -1,7 +1,8 @@
 import { readFile, realpath, stat } from 'node:fs/promises'
-import { isAbsolute, join, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 
 import { isRepoPath } from './markdownReferences.ts'
+import type { LocalSkillSource } from './metaTypes.ts'
 import { pathExists } from './utils.ts'
 
 interface EvaluationIssue {
@@ -15,6 +16,13 @@ function object(value: unknown): value is Record<string, unknown> {
 
 function text(value: unknown): value is string {
   return typeof value === 'string' && !!value.trim()
+}
+
+export async function validateSourceEvaluations(root: string, source: LocalSkillSource): Promise<EvaluationIssue[]> {
+  if (source.kind === 'document' && basename(source.source) !== 'RULES.md')
+    return []
+  const directory = source.kind === 'directory' ? source.path : dirname(source.source)
+  return validateSkillEvaluations(join(root, directory), source.name)
 }
 
 /** Validate portable evaluation inputs. This does not run a model or grade behavior. */

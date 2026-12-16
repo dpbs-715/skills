@@ -1,0 +1,17 @@
+{
+  "skill_name": "dcr",
+  "evals": [
+    {
+      "id": 3,
+      "prompt": "Review the attached desktop monitor patch. The goal is to use the saved phase for both manual open and restore in v2. Card IDs can change independently of the phase. Supported v1 saves have only card IDs. Opening history must still work when live streaming is down. subscribe resolves only once events are flowing and rejects on connection failure. The badge is the user's only live indicator. Use only the supplied diff and contract. Do not edit the implementation.",
+      "expected_output": "A focused review of the unfulfilled migration and the new misleading live signal, with evidence, verification steps and no objections to required legacy support.",
+      "files": ["evals/monitor.diff"],
+      "assertions": [
+        "Connects the changed open path to the missed restore requirement with a v2 example that produces different behavior.",
+        "Distinguishes the incomplete migration from a newly introduced restore defect and preserves the v1 adapter.",
+        "Traces a subscription rejection to an incorrect live badge and proposes preserving history with an accurate indicator.",
+        "Limits findings to the supplied patch and contract and gives a concrete verification step."
+      ]
+    }
+  ]
+}

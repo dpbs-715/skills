@@ -49,7 +49,7 @@ export const localSkillSources = [
     title: 'Project Workspaces',
   },
   {
-    description: 'Use when defining requirements or scope, choosing implementation approaches, adding, extending, or reviewing API endpoints and controller inputs, designing or changing database schemas, or writing, modifying, or reviewing code.',
+    description: 'Use when defining requirements or scope, choosing an implementation, adding or changing API endpoints, controller inputs or database schemas, or writing, modifying, refactoring or reviewing code. Includes changes to existing workflows, state, retries, recovery and failure handling.',
     instructions: ['Load only the topic files that match the work. Prefer more specific project rules when they conflict with these personal rules.'],
     kind: 'document',
     name: 'engineering-rules',

@@ -11,6 +11,13 @@ Use these decisions for API request design, module design, changes that cross ow
 - For ownership or public-contract changes, record the affected boundary, invariants, and representative acceptance cases in the project's existing design/spec format when available. Keep the record proportional to the change.
 - Select validation cases from dimensions that can change behavior. Explain omitted high-risk combinations through an invariant or guard rather than enumerating every possible combination.
 
+## Verify A Refactor Or Migration
+
+- Identify the promised improvement and the behavior to preserve. For example, if two entry points should share a policy, trace both to the same decision and check that the policy can be tested without setting up both entry points.
+- Separate independent design changes into steps that can be reviewed, verified and reverted independently. Keep changes together when separating them would break a contract.
+- Search for remaining callers, writers and readers of the old representation, including retries, restoration and existing data. Verify each supported path against the new owner. Remove the old decision once migration is complete.
+- When older data or clients still need translation, isolate it at the boundary and test an old input. Identify the condition for retiring that translation. If two paths still decide the same rule, report the migration as partial.
+
 ## Model API Requests
 
 - Check the whole handler signature and nearby request types before adding or changing inputs, even when adding only one optional field. Bind related business fields (such as list filters and pagination or fields submitted together) to a named request type or schema. Do not extend a group of separate scalar inputs for the same operation or use a persistence entity or untyped map as its request model. Keep independent inputs, such as path IDs, headers, and framework arguments, separate where appropriate.

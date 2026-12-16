@@ -22,7 +22,7 @@ import {
 import { pathExists, repoRoot } from './utils.ts'
 import { readTeams } from './teams.ts'
 import { localMarkdownReferences } from './markdownReferences.ts'
-import { validateSkillEvaluations } from './skillEvaluations.ts'
+import { validateSourceEvaluations } from './skillEvaluations.ts'
 
 export type ValidationIssueCode =
   | 'missing-directory-skill'
@@ -115,9 +115,6 @@ async function validateDirectorySkillSource(
     return
   }
 
-  for (const issue of await validateSkillEvaluations(sourceDir, source.name))
-    addIssue(issues, 'invalid-evaluation', relative(root, issue.path), issue.message)
-
   const generatedDir = join(root, GENERATED_SKILLS_DIR, source.name)
   const expectedFiles = await listSkillBundleFiles(sourceDir)
   const actualFiles = await pathExists(generatedDir) ? await listSkillBundleFiles(generatedDir) : []
@@ -168,6 +165,9 @@ async function validateLocalSkillSources(
   issues: ValidationIssue[],
 ): Promise<void> {
   for (const source of localSkillSources) {
+    for (const issue of await validateSourceEvaluations(root, source))
+      addIssue(issues, 'invalid-evaluation', relative(root, issue.path), issue.message)
+
     if (source.kind === 'directory') {
       await validateDirectorySkillSource(root, source, issues)
       continue

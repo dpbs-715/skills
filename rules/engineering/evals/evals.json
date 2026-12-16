@@ -1,0 +1,31 @@
+{
+  "skill_name": "engineering-rules",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We split a desktop export coordinator into handlers. The toolbar and shortcut still each build an approve command and check the phase. The tool handler returns a JSON string that resume parses. A new transition(next) setter accepts any phase. New saves contain phase, target and revision. The restore helper omits revision, so one caller fills it in and checks the card ID. Supported older saves have a waiting flag instead of phase. Only a waiting job may be approved and the target must still be writable. What small refactor would finish this work, and how would you verify it? Give a design, without editing files.",
+      "expected_output": "A focused design that removes duplicate decisions, preserves the write check, and verifies state and supported restoration paths.",
+      "files": [],
+      "assertions": [
+        "Routes both controls through the same command construction and approval decision.",
+        "Enforces the waiting precondition at the owner and retains the live target check.",
+        "Uses a domain result directly on resume and leaves JSON to the tool boundary.",
+        "Restores phase, target and revision through one contract with explicit legacy translation, independent of card IDs.",
+        "Identifies a decision or path that can be removed and a concrete check of behavior after restoration."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Fix this local print queue worker. Duplicate labels cost money. The scheduler retries skipped jobs. Current code is async function print(id, io) { try { await io.send(id); return await io.has(id) ? 'printed' : 'skipped' } catch { return 'skipped' } }. Every call gets an eligible job, possibly after restart. Calls are serial. We track acceptance by the queue. io.send may enqueue a copy and then throw. A successful send always enqueues. io.has(id) reports whether the ID has ever been accepted, including after a restart, or throws if unavailable. io.save(id, result) reliably persists the returned result. All IO calls are async. Export print from print.mjs, choose clear string results and describe what the scheduler can repeat. Include runnable Node tests with a fake IO. Use no external services or dependencies.",
+      "expected_output": "A small implementation that preserves known outcomes, avoids reprinting after uncertain delivery, and exercises failure and recovery with a fake queue.",
+      "files": [],
+      "assertions": [
+        "Saves and returns a confirmed acceptance after a successful send.",
+        "Saves distinguishable outcomes for a rejected send proven absent and a send whose result cannot be checked.",
+        "Does not enqueue again while the prior outcome cannot be established.",
+        "After the queue accepts and throws, recovery with the same ID leaves exactly one copy.",
+        "Includes a passing executable test for lost confirmation and safe recovery."
+      ]
+    }
+  ]
+}

@@ -8,21 +8,22 @@ Read and apply [Build What's Needed](topics/build-what-is-needed.md) for these d
 
 For a new product, MVP, or major feature with uncertain demand, value, or adoption, also read and apply [Before You Build](../../skills/before-you-build/SKILL.md). The lead agent can load it directly by this path; delegation to a product manager is optional. If the need and acceptance criteria are already established, proceed with the scope check. If only technical feasibility, field meaning, or interface availability is uncertain, inspect the existing code, data, and contracts first.
 
-## Load Matching Topics
-
-After confirming scope, read and apply every [topic](#topics) that matches the work before making design decisions.
-
 ## Design Before Coding
 
-Before writing or changing code, start from the requested behavior and the existing architecture. Trace the affected flow or outline a new one from its entry points to its outcomes. Decide which parts own the business rules and side effects, how data passes between them, and which existing contracts need to be preserved. Use a brief check for a local fix and work through the affected boundaries in more detail for new flows or changes in ownership.
+Read and apply the [topics](#topics) that match the affected behavior, even for a small change to an existing flow. Trace the flow from its entry points to its outcomes. Identify who decides each rule, who performs each effect, and which contracts must hold. Look for an existing decision or command before adding another one.
+
+## Check The Result
+
+For a refactor, migration or change that adds a decision, state or abstraction, revisit the affected paths before finishing. Pick a concrete rule and compare where it would need to change before and after. Check which duplicate decisions, invalid state combinations or dependencies the change eliminated and which new ones it introduced. Verify the behavior and safeguards that must remain. Keep this check local and brief. When claiming a simplification, give one concrete example and disclose any unfinished migration.
 
 ## Topics
 
-- Read [topics/abstraction.md](topics/abstraction.md) when designing a flow with multiple business variants or entry points, adding either to an existing flow, or consolidating flows. Also read it when working with abstraction, design patterns, ports, or platform adapters.
-- Adding, extending, or reviewing API endpoints and their inputs (including adding one optional parameter to an existing controller), module design, cross-module changes, feature impact analysis, or architecture migration/checks: read [topics/architecture.md](topics/architecture.md).
+- Read [topics/abstraction.md](topics/abstraction.md) for flows with multiple entry points or variants, even when changing just one caller of a shared command. Also apply it to abstractions, design patterns, ports and adapters.
+- Read [topics/architecture.md](topics/architecture.md) for refactoring, module design, cross-module changes, migrations, impact analysis and architecture checks. Include API endpoint and input changes or reviews, even one optional controller parameter.
 - Database table design, creation, or schema migrations: read [topics/database-schema.md](topics/database-schema.md).
 - Data copying, enrichment, normalization, model conversion, field preservation, or boundary projection: read [topics/data-transformation.md](topics/data-transformation.md).
-- Complex state/config modeling, state ownership, or asynchronous ordering and recovery: read [topics/state-modeling.md](topics/state-modeling.md).
+- Read [topics/state-modeling.md](topics/state-modeling.md) for complex state or configuration, ownership, lifecycle transitions, asynchronous ordering, restoring saved state or replaying events.
+- Read [topics/failure-semantics.md](topics/failure-semantics.md) when a write can fail or need verification, or when changing error handling, retries, recovery, subscriptions or fallback behavior.
 - Naming, function signatures, comments, or code readability: read [topics/naming-and-comments.md](topics/naming-and-comments.md).
 - Git branch naming or repository workflow preferences: read [topics/git-conventions.md](topics/git-conventions.md).
 - Read [topics/file-organization.md](topics/file-organization.md) when defining a shared field or changing its allowed values, writers, or readers. Also read it when choosing or reviewing import paths, organizing directories, splitting files, or modifying entry points, module roots, orchestrators, or large UI containers. Apply it when adding sub-flows, commands, handlers, tool or dispatch branches, or catalog, copy, or config entries to an existing module or large file.
