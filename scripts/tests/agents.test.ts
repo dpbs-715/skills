@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, readlink, realpath, rename, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readdir, readFile, readlink, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 
 import { loadConfig } from '../lib/config.ts'
 import { cleanupUnusedEntries } from '../commands/cleanup.ts'
 import { linkAll, unlinkAll } from '../commands/link.ts'
 import { createAgentLinks, removeAgentLinks, renderAgents } from '../lib/agents.ts'
+import { localMarkdownReferences } from '../lib/markdownReferences.ts'
+import { renderLocalInstallation } from '../lib/skillRendering.ts'
 import { validateSkills } from '../lib/validation.ts'
 import { repoRoot } from '../lib/utils.ts'
 
@@ -88,6 +90,8 @@ test('an agent-only skill is rendered for its role but excluded from general ski
     const claude = await readFile(join(root, 'generated/agents/claude/reviewer.md'), 'utf8')
     const kimi = await readFile(join(root, 'generated/agents/kimi-code/reviewer.md'), 'utf8')
 
+    const index = await readFile(join(root, 'generated/agents/INDEX.md'), 'utf8')
+    assert.ok(index.includes('On demand: dcr\n  Role only: before-you-build'))
     assert.ok(agentOnlySkills.includes('before-you-build'))
     for (const skill of agentOnlySkills) {
       assert.ok(!installableSkills.includes(skill))
@@ -117,7 +121,9 @@ test('role index follows manifest changes, supports spaced paths, and is validat
     const index = await readFile(indexPath, 'utf8')
     assert.match(index, /\*\*reviewer\*\*: Reviews assigned changes\./)
     assert.ok(index.includes(`[AGENT.md](<${spacedRoot}/agents/reviewer/AGENT.md>)`))
-    assert.ok(index.includes(`[agent.json](<${spacedRoot}/agents/reviewer/agent.json>)`))
+    assert.ok(index.includes(`Resolve rules from \`${spacedRoot}\``))
+    assert.match(index, /Read together: .*AGENT\.md>\), rules\/engineering\/RULES\.md/)
+    assert.doesNotMatch(index, /\[agent\.json\]/)
     assert.deepEqual((await validateSkills(options)).issues, [])
 
     const manifestPath = join(spacedRoot, 'agents/reviewer/agent.json')
@@ -159,7 +165,7 @@ test('routing entries lead to the full skill and generated role index, and unlin
     assert.ok(linked.startsWith(original))
     const skill = join(root, 'generated/agent-routing/SKILL.md')
     assert.ok(linked.includes(skill))
-    assert.doesNotMatch(linked, /\[role index\]/)
+    assert.ok(linked.includes(join(root, 'generated/agents/INDEX.md')))
     assert.ok((await readFile(skill, 'utf8')).includes(`[role index](${root}/generated/agents/INDEX.md)`))
     assert.doesNotMatch(linked, /\{\{REPO_ROOT\}\}/)
     assert.match(await readFile(join(root, 'generated/agents/INDEX.md'), 'utf8'), /\*\*reviewer\*\*/)
@@ -170,6 +176,45 @@ test('routing entries lead to the full skill and generated role index, and unlin
   finally {
     await rm(root, { recursive: true, force: true })
   }
+})
+
+test('all engineering topics are reachable from the source and rendered entries', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'engineering rules-'))
+  t.after(() => rm(root, { force: true, recursive: true }))
+  await cp(join(repoRoot(), 'rules/engineering'), join(root, 'rules/engineering'), { recursive: true })
+  await renderLocalInstallation({ root, localSkillSources: localSkillSources.filter(source => source.name === 'engineering-rules') })
+  const topics = join(root, 'rules/engineering/topics')
+  const expected = (await readdir(topics)).filter(name => name.endsWith('.md')).map(name => join(topics, name)).sort()
+  for (const file of ['rules/engineering/RULES.md', 'generated/engineering-rules/SKILL.md']) {
+    const path = join(root, file)
+    const links = localMarkdownReferences(await readFile(path, 'utf8'), path, root)
+    assert.deepEqual(links.map(link => link.path).filter(path => dirname(path) === topics).sort(), expected)
+  }
+})
+
+test('engineering and product role links reach the same scope topic after a clean render', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'routing with spaces-'))
+  t.after(() => rm(root, { force: true, recursive: true }))
+  for (const dir of ['agents/product-manager', 'rules/engineering', 'rules/problem-solving', 'skills/before-you-build'])
+    await cp(join(repoRoot(), dir), join(root, dir), { recursive: true })
+  await renderLocalInstallation({ root, localSkillSources: localSkillSources.filter(source => ['engineering-rules', 'before-you-build'].includes(source.name)) })
+
+  // Follow exactly what a reader receives. The general validator expands template tokens.
+  async function follow(file: string, label: string) {
+    const text = await readFile(file, 'utf8')
+    const target = text.split(`[${label}](`)[1]?.split(')')[0]
+    assert.ok(target, `${file} must link to ${label}`)
+    return resolve(dirname(file), target.replace(/^<|>$/g, ''))
+  }
+  const scope = join(root, 'rules/engineering/topics/build-what-is-needed.md')
+  const engineering = join(root, 'generated/engineering-rules/SKILL.md')
+  const routes = [
+    await follow(engineering, 'Before You Build'),
+    await follow(join(root, 'rules/engineering/RULES.md'), 'Before You Build'),
+    await follow(join(root, 'generated/agents/pi/product-manager.md'), 'before-you-build'),
+  ]
+  for (const risk of routes) assert.equal(await follow(risk, "Build What's Needed"), scope)
+  assert.match(await readFile(scope, 'utf8'), /^# Build What's Needed/)
 })
 
 test('links only owned agent files and removes them safely', async () => {

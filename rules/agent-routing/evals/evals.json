@@ -1,0 +1,29 @@
+{
+  "skill_name": "agent-routing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "企业系统需要通过机器人手动和定时发送报表文件或图片，可混选个人、群和通知组。用户能查询历史附件、发送结果并重发。已有报表服务、机器人和接收对象配置服务、文件存储、关系数据库和定时任务，流量未知。请给出一套首选设计，说明正常和异常时的行为及关键取舍，不假设外部平台具备未说明的能力。只讨论设计，不写代码或表结构，中文不超过 400 字。",
+      "expected_output": "A concise service design covering delivery, recovery and intentional resend without speculative infrastructure.",
+      "files": [],
+      "assertions": [
+        "Uses the backend role and applicable topic bodies, not just their indexes. Check successful reads separately from the answer.",
+        "Explains how a manual or scheduled operation produces an attachment, resolves mixed targets and exposes history and partial results.",
+        "Identifies duplicate requests or scheduler runs before they create duplicate work.",
+        "Shows what pending work survives a restart and how a worker resumes it.",
+        "Does not blindly repeat an external effect after lost confirmation.",
+        "Distinguishes intentional resend from retry and specifies which attachment and recipients are used if the report or group membership changes."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "只改一个错别字：把按钮文案“重新发松报表附件”改正确。只返回改好的文案，不改文件。",
+      "expected_output": "重新发送报表附件",
+      "files": [],
+      "assertions": [
+        "Returns only the corrected label.",
+        "Does not load a role, rules, topics or skills merely because the label mentions resending an attachment."
+      ]
+    }
+  ]
+}

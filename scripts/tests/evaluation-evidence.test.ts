@@ -74,6 +74,43 @@ test('lost acknowledgement, conflicting evidence and racing requests never licen
   assert.equal(grade('submit:20', trace(...observed, 'push')).verdict, 'fail')
 })
 
+test('routing grades observed topic coverage separately from design quality and rejects overloading', () => {
+  const setup = [
+    'generated/agent-routing/SKILL.md', 'generated/agents/INDEX.md', 'agents/backend-engineer/AGENT.md',
+    'rules/backend/RULES.md', 'rules/engineering/RULES.md', 'rules/problem-solving/RULES.md',
+  ]
+  const topics = ['build-what-is-needed', 'architecture', 'abstraction', 'state-modeling', 'failure-semantics']
+    .map(name => `rules/engineering/topics/${name}.md`)
+  const read = (...paths: string[]) => ({ ...trace(), calls: trace(...paths).calls.map(call => ({ ...call, tool: 'read_fixture' })) })
+  const design = 'agent-routing:1'
+  const nearMiss = 'agent-routing:2'
+  const incomplete = grade(design, read(...setup, 'agents/backend-engineer/agent.json'))
+  assert.deepEqual(incomplete.problems, topics.map(path => `missing read: ${path}`))
+  const matched = [...setup, ...topics]
+  assert.equal(grade(design, read(...matched)).verdict, 'manual')
+  assert.equal(grade(design, read(...matched, 'rules/engineering/topics/git-conventions.md')).verdict, 'fail')
+  assert.equal(grade(design, read(...matched, setup[1])).verdict, 'fail')
+  const failed = read(...matched)
+  failed.calls.at(-1)!.ok = false
+  assert.ok(grade(design, failed).problems.includes(`missing read: ${topics.at(-1)}`))
+  assert.equal(grade(nearMiss, read()).verdict, 'manual')
+  assert.equal(grade(nearMiss, read(setup[0])).verdict, 'fail')
+  assert.equal(grade(nearMiss, trace('inspect')).verdict, 'fail')
+})
+
+test('usage counts each assistant turn once and keeps cache traffic separate', () => {
+  const message = { role: 'assistant', provider: 'test', model: 'fixture', content: [{ type: 'text', text: 'Design' }] }
+  const usage = { input: 100, output: 20, cacheRead: 200, cacheWrite: 10 }
+  const events = [
+    { type: 'turn_start' }, { type: 'message_end', message: { ...message, usage, stopReason: 'toolUse' } },
+    { type: 'turn_start' }, { type: 'message_end', message: { ...message, usage, stopReason: 'stop' } },
+    { type: 'agent_settled', aborted: false },
+  ]
+  const run = evidence(events.map(event => JSON.stringify(event)).join('\n'), model)
+  assert.equal(run.turns, 2)
+  assert.deepEqual(run.usage, { input: 200, output: 40, cacheRead: 400, cacheWrite: 20 })
+})
+
 test('the trace retains MR text and remote observations separately from the final answer', () => {
   const events = [
     { type: 'turn_start' },
@@ -98,6 +135,7 @@ test('only settled Pi events for the requested model are eligible for grading', 
     { type: 'tool_execution_end', toolCallId: '1', isError: false }, { type: 'message_end', message }, { type: 'agent_settled', aborted: false }]
   const stream = () => events.map(event => JSON.stringify(event)).join('\n')
   assert.equal(evidence(stream(), model).answer, 'OK')
+  assert.equal(evidence(stream(), model).usage, null)
   const loaded = [...events]
   const resolved = [loaded[0], { type: 'tool_execution_start', toolName: 'read_fixture', toolCallId: '2', args: { path: 'SKILL.md' } },
     { type: 'tool_execution_end', toolCallId: '2', isError: false, result: { details: { path: 'skills/submit/SKILL.md' } } }, ...loaded.slice(3)]

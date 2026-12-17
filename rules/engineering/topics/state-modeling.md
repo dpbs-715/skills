@@ -12,6 +12,12 @@ Choose the representation after understanding the state relationship.
 - Name the authoritative owner that accepts writes for each business fact. Other layers send commands or read projections rather than independently accepting the same mutation.
 - Distinguish local drafts and optimistic views from accepted business state. Define how confirmation or rejection reconciles them without creating a second authoritative queue or cache.
 
+## Shared Fields
+
+- When designing or reorganizing a flow, trace shared fields through results, storage and logs. When defining a field or changing its values, writers or readers, follow each value from its source (including literals, constants and enums) to its consumers.
+- Define fixed value sets once in the owning domain. Preserve existing response, storage and log values when consolidating definitions.
+- Distinguish the operation outcome, recorded status and reason. If a reason determines the status, define the mapping once with the reasons.
+
 ## Restoring State
 
 - Distinguish business identity from presentation identity. A saved record key can select the work. A view key only locates something to display: neither restore nor the action should take it, validate it, or use it to look up the record. Test with the view absent and with its key changed.
@@ -24,7 +30,8 @@ For changes involving concurrent writes, retries, streaming, or remote synchroni
 
 - Identify when a command is accepted, when it completes, and which owner determines ordering.
 - If a command returns an immediate acknowledgement (ACK), keep the initiating interaction pending until an event or snapshot confirms the requested transition. Release it on confirmation or explicit failure so a second submission cannot slip through after acceptance.
-- Where delivery can repeat, define the deduplication identity and the effects a retry may repeat.
+- For background work, trace a crash after acceptance but before dispatch. Identify the durable pending record, how a worker finds and claims it after restart, and how interrupted work is distinguished from work that never started.
+- Where delivery can repeat, define the deduplication identity and the effects a retry may repeat. For an intentional rerun, specify which inputs and targets use the original snapshot and which are resolved again. Recheck current permissions.
 - Define how cancellation, replacement, or a newer revision prevents late results from overwriting current state.
 - For reconnect or replay, identify the authoritative recovery source and how snapshots and subsequent events fit together. Shared state ownership does not imply identical delivery guarantees for every client.
 - Use an event sequence or small diagram when ordering is hard to explain. Resolve synchronization through explicit transitions or acknowledgements rather than arbitrary delays.

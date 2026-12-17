@@ -100,6 +100,36 @@ files (answers, calls, assertions, fingerprints and summary); do not publish
 raw responses. Keep the two sides together and exclude inconsistent fixtures
 rather than blaming a model for contradictory input.
 
+### Direct role routing
+
+Freeze a **linked** baseline before editing. The index is generated and not
+tracked by Git, so routing comparisons take a separate snapshot digest, not a
+revision. Both versions use the current [two cases](../rules/agent-routing/evals/evals.json).
+
+```sh
+pnpm skills validate
+base=$(node scripts/evaluations/compare.ts --snapshot routing)  # offline
+# Edit, run pnpm skills link and validate the candidate before comparing.
+pnpm eval:compare kimi-coding/k3 "$base" agent-routing:1,agent-routing:2
+```
+
+This opt-in pair runs four low-thinking model sessions. Select only
+`agent-routing:1` for the two-session design comparison. The fixture injects
+only the short routing entry, not a named role or an engineering rule. It
+snapshots the rendered routing skill and role index alongside the tracked role
+sources, rules and topics. It simulates direct use with fixture paths, not native
+role activation, delegation, vendor skills or access to a business repository.
+
+The design case checks successful reads of the backend instructions, rule
+entries and scope, architecture, abstraction, state and failure topics. The
+copy-only case expects no reads. Failed, duplicate and unrelated reads are
+flagged. Review `manual` answers against the assertions, especially how pending
+work resumes, uncertain effects are handled and resend targets are chosen.
+Compare `turns`, `reads` and provider-reported `usage` (input, output, cache
+reads and writes separately; `null` if incomplete) in `summary.json`. Fewer
+reads without coverage or an adequate answer are not a saving. These counts
+are not a billing estimate.
+
 ### First comparison — Pi 1.10.0, kimi-coding/k3, low thinking
 
 Baseline `c825ab3` vs. the candidate consolidating verification under `commit`.

@@ -49,7 +49,7 @@ function renderAgent(root: string, agent: { manifest: AgentManifest, body: strin
   const sections = [
     frontmatter.join('\n'), body,
     '## Shared rules',
-    'Follow applicable workspace instructions. Reuse rules already in context; read missing entries and only relevant topics.',
+    'Follow workspace instructions. Batch-read missing rule entries, then all matching topic bodies before drafting. Reuse loaded content; an index alone is not topic guidance.',
     rules,
     '## On-demand skills',
     'These links are not a preload list. Load only matching skills not already in context. Respect explicit-request triggers and project permissions; a role assignment does not authorize external actions.',
@@ -65,11 +65,16 @@ function agentIndex(root: string, manifests: AgentManifest[]): string | undefine
   if (manifests.length === 0)
     return undefined
 
-  const roles = manifests.map((manifest) => {
-    const directory = join(root, 'agents', manifest.name)
-    return `- **${manifest.name}**: ${manifest.description.trim().replace(/\s+/g, ' ')}\n  Read ${link('AGENT.md', join(directory, 'AGENT.md'))} and ${link('agent.json', join(directory, 'agent.json'))}.`
+  const roles = manifests.map(({ name, description, rules, skills, agentOnlySkills = [] }) => {
+    const instructions = link('AGENT.md', join(root, 'agents', name, 'AGENT.md'))
+    return [
+      `- **${name}**: ${description.trim().replace(/\s+/g, ' ')}`,
+      `  Read together: ${[instructions, ...rules].join(', ')}`,
+      skills.length && `  On demand: ${skills.join(', ')}`,
+      agentOnlySkills.length && `  Role only: ${agentOnlySkills.join(', ')}`,
+    ].filter(Boolean).join('\n')
   })
-  return `# Repository Roles\n\nGenerated from agents/*/agent.json by pnpm skills link. Edit the role sources, not this index. Descriptions help select a role; reading this index does not load its instructions or skills.\n\n${roles.join('\n\n')}\n`
+  return `# Repository Roles\n\nGenerated from agents/*/agent.json. Use only matching rows. Resolve rules from \`${root}\`. Read only triggered skills at \`generated/<name>/SKILL.md\` under the same root.\n\n${roles.join('\n\n')}\n`
 }
 
 export async function expectedAgentOutput(root = repoRoot(), registered = sourceNames({ localSkillSources, vendors })) {

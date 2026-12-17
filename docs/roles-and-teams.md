@@ -82,9 +82,12 @@ not native role files. The tests verify files and links, not model decisions.
 ## Role Index and Routing
 
 The same `link` run generates the Git-ignored `generated/agents/INDEX.md` from
-the role manifests, with each role's description and source paths. Re-run
-`pnpm skills link` when roles change, are renamed, or are removed;
-`pnpm skills validate` reports a stale or missing index.
+the role manifests. Each row gives the description, role instructions path,
+rule paths and on-demand skill names. For direct use, read the matching
+`AGENT.md` and rule entries together, then the matching topic bodies and
+triggered skills. No additional `agent.json` read is needed. The index does
+not replace the instructions themselves. Re-run `pnpm skills link` when roles
+change; `pnpm skills validate` reports a stale or missing index.
 
 The [agent-routing rules](../rules/agent-routing/RULES.md) decide when a task
 needs a role, how to load it, and when to delegate. Role selection remains a
@@ -93,8 +96,9 @@ of already loaded configuration is a model instruction rather than a
 programmatic recursion lock.
 
 Codex, Pi, and Antigravity receive the short `rules/agent-routing/ENTRY.md` in
-a managed section of their global instruction file, which directs relevant tasks
-to the full generated skill by path. Claude Code and OpenCode receive the full
+a managed section of their global instruction file. It points directly to both
+the full routing skill and the role index so they can be read together. Claude
+Code and OpenCode receive the full
 rules through their always-loaded rule directories. Kimi Code receives them as a
 discoverable skill without an always-loaded routing entry. On hosts without
 native role selection, delegation uses the available subagent tools with

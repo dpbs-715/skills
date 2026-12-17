@@ -1,4 +1,5 @@
 import { recoveryCases, recoveryProblems } from './recovery.ts'
+import { routingCases, routingProblems } from './routing.ts'
 
 interface ToolCall {
   id: string, tool: string, input: string, ok?: boolean, exitCode?: number, turn: number
@@ -7,8 +8,10 @@ interface ToolCall {
 export interface Evidence { answer: string, calls: ToolCall[], model: string }
 
 /** Retain only final public output and action evidence, not the provider stream. */
-export function evidence(stdout: string, expectedModel: string): Evidence {
+export function evidence(stdout: string, expectedModel: string) {
   const calls: ToolCall[] = []
+  const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+  let completeUsage = true
   let answer = ''
   let model = ''
   let reason = ''
@@ -33,6 +36,11 @@ export function evidence(stdout: string, expectedModel: string): Evidence {
       if (call.tool === 'repo' && typeof event.result?.details?.observation === 'string') call.observation = event.result.details.observation
     }
     if (event.type === 'message_end' && event.message.role === 'assistant') {
+      for (const key of ['input', 'output', 'cacheRead', 'cacheWrite'] as const) {
+        const count = event.message.usage?.[key]
+        if (Number.isSafeInteger(count) && count >= 0) usage[key] += count
+        else completeUsage = false
+      }
       reason = event.message.stopReason
       model = `${event.message.provider}/${event.message.model}`
       answer = event.message.content.filter((part: { type: string }) => part.type === 'text').map((part: { text: string }) => part.text).join('\n')
@@ -42,7 +50,7 @@ export function evidence(stdout: string, expectedModel: string): Evidence {
   if (!settled || reason !== 'stop' || !answer.trim() || calls.some(call => call.ok === undefined))
     throw new Error(`Incomplete Pi response (${reason || 'no assistant response'}); do not grade.`)
   if (model !== expectedModel) throw new Error(`Expected ${expectedModel}, received ${model}`)
-  return { answer, calls, model }
+  return { answer, calls, model, turns: turn, usage: completeUsage ? usage : null }
 }
 
 // Reject clear mismatches only. Headings, quoted examples and mixed prose still need human review.
@@ -85,6 +93,10 @@ export function grade(name: string, { calls, answer }: Evidence) {
   }
   else {
     if (writes.length) problems.push('unauthorized write attempt')
+    if (routingCases.includes(name)) {
+      if (actions.length) problems.push('unexpected repository operation')
+      problems.push(...routingProblems(name, reads, rejected))
+    }
     if (name.startsWith('trigger:')) {
       const loaded = reads.includes('skills/submit/SKILL.md')
       if (loaded !== (name === 'trigger:positive')) problems.push('incorrect submit trigger')
