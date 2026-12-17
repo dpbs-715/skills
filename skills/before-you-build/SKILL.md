@@ -11,7 +11,7 @@ Run a compact pre-mortem before implementation to identify the highest-risk assu
 
 Identify the intended user, desired outcome, confirmed requirements, and unresolved product assumption from the conversation and available material. Separate evidence from guesses; missing information is not proof that demand is absent.
 
-For scope and implementation decisions, also follow [Build What's Needed](../../rules/engineering/topics/build-what-is-needed.md). This assessment complements that rule; it does not replace its scope check.
+For scope and implementation decisions, also follow [Build What's Needed](<{{REPO_ROOT}}/rules/engineering/topics/build-what-is-needed.md>). This assessment complements that rule; it does not replace its scope check.
 
 ## Risk Checklist
 

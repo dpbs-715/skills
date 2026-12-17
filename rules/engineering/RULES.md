@@ -24,7 +24,7 @@
 
 For example, designing a background service with multiple triggers and external writes needs scope, architecture, abstraction, state and failure guidance together. A wording correction alone needs none of these.
 
-Only for a new product, MVP or major feature with uncertain demand, value or adoption, also apply [Before You Build](../../skills/before-you-build/SKILL.md) directly or with a product manager. Keep established requirements. Investigate technical unknowns through code, data and contracts first.
+Only for a new product, MVP or major feature with uncertain demand, value or adoption, also apply [Before You Build](../../generated/before-you-build/SKILL.md) directly or with a product manager. Keep established requirements. Investigate technical unknowns through code, data and contracts first.
 
 ## Apply and verify
 

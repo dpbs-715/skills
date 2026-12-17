@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { cp, mkdir, mkdtemp, readdir, readFile, readlink, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join } from 'node:path'
 import test from 'node:test'
 
 import { loadConfig } from '../lib/config.ts'
@@ -9,7 +9,7 @@ import { cleanupUnusedEntries } from '../commands/cleanup.ts'
 import { linkAll, unlinkAll } from '../commands/link.ts'
 import { createAgentLinks, removeAgentLinks, renderAgents } from '../lib/agents.ts'
 import { localMarkdownReferences } from '../lib/markdownReferences.ts'
-import { renderLocalInstallation } from '../lib/skillRendering.ts'
+import { renderLocalInstallation, REPO_ROOT_TOKEN } from '../lib/skillRendering.ts'
 import { validateSkills } from '../lib/validation.ts'
 import { repoRoot } from '../lib/utils.ts'
 
@@ -192,6 +192,15 @@ test('all engineering topics are reachable from the source and rendered entries'
   }
 })
 
+test('standalone before-you-build resolves its external scope rule without the checkout layout', async () => {
+  const source = await readFile(join(repoRoot(), 'skills/before-you-build/SKILL.md'), 'utf8')
+  const standalone = join(tmpdir(), 'standalone', 'SKILL.md')
+  const root = join(tmpdir(), 'shared rules')
+  const scope = join(root, 'rules/engineering/topics/build-what-is-needed.md')
+  const links = localMarkdownReferences(source, standalone, root)
+  assert.ok(links.some(link => link.path === scope))
+})
+
 test('engineering and product role links reach the same scope topic after a clean render', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'routing with spaces-'))
   t.after(() => rm(root, { force: true, recursive: true }))
@@ -199,12 +208,15 @@ test('engineering and product role links reach the same scope topic after a clea
     await cp(join(repoRoot(), dir), join(root, dir), { recursive: true })
   await renderLocalInstallation({ root, localSkillSources: localSkillSources.filter(source => ['engineering-rules', 'before-you-build'].includes(source.name)) })
 
-  // Follow exactly what a reader receives. The general validator expands template tokens.
   async function follow(file: string, label: string) {
     const text = await readFile(file, 'utf8')
-    const target = text.split(`[${label}](`)[1]?.split(')')[0]
-    assert.ok(target, `${file} must link to ${label}`)
-    return resolve(dirname(file), target.replace(/^<|>$/g, ''))
+    const line = text.split('\n').find(line => line.includes(`[${label}](`))
+    assert.ok(line, `${file} must link to ${label}`)
+    // Runtime readers do not expand tokens, unlike the Markdown validator.
+    assert.ok(!line.includes(REPO_ROOT_TOKEN))
+    const [target] = localMarkdownReferences(line, file, root)
+    assert.ok(target, `${file} must have a valid Markdown link to ${label}`)
+    return target.path
   }
   const scope = join(root, 'rules/engineering/topics/build-what-is-needed.md')
   const engineering = join(root, 'generated/engineering-rules/SKILL.md')
@@ -213,7 +225,9 @@ test('engineering and product role links reach the same scope topic after a clea
     await follow(join(root, 'rules/engineering/RULES.md'), 'Before You Build'),
     await follow(join(root, 'generated/agents/pi/product-manager.md'), 'before-you-build'),
   ]
-  for (const risk of routes) assert.equal(await follow(risk, "Build What's Needed"), scope)
+  const rendered = join(root, 'generated/before-you-build/SKILL.md')
+  for (const risk of routes) assert.equal(risk, rendered)
+  assert.equal(await follow(rendered, "Build What's Needed"), scope)
   assert.match(await readFile(scope, 'utf8'), /^# Build What's Needed/)
 })
 

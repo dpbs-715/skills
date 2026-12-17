@@ -93,8 +93,11 @@ hand; edit the source and re-run `pnpm skills link`.
 - **Directory sources** (`kind: 'directory'`) are skill packages such as
   `skills/<name>/SKILL.md`. Rendering replaces `{{REPO_ROOT}}` with this
   checkout's absolute path throughout their Markdown files; scripts and binary
-  assets are copied unchanged. A directory skill that needs files outside its
-  own folder can reference them through `{{REPO_ROOT}}`.
+  assets are copied unchanged. Keep relative links inside the package. Use
+  `[Rule](<{{REPO_ROOT}}/rules/example/RULES.md>)` for external files so paths
+  with spaces work. Rules that load a skill at runtime should link to
+  `../../generated/<name>/SKILL.md` from `rules/<area>/RULES.md`, not to the
+  unexpanded source under `skills/`.
 - **Document sources** (`kind: 'document'`) wrap a single document, such as a
   rule set under `rules/` or the private `knowledge/INDEX.md`. The source stays
   where it is; rendering writes `generated/<name>/SKILL.md` with the configured
