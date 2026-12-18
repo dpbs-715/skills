@@ -1,0 +1,15 @@
+[
+  { "query": "/investigate where the CLI decides which profile to use", "should_trigger": true },
+  { "query": "$investigate why we split the worker from the API", "should_trigger": true },
+  { "query": "帮我梳理一下这个仓库的架构，拿登录流程举个例子。", "should_trigger": true },
+  { "query": "这个请求为什么要延迟 500ms？查一下当时的原因，现在还有必要吗？", "should_trigger": true },
+  { "query": "对比一下前端和移动端的登录实现，先给建议，不修改。", "should_trigger": true },
+  { "query": "查一下保存成功后列表为什么还是旧数据，先不要修。", "should_trigger": true },
+  { "query": "Study this GitHub repository and summarize what our project could reuse in a Markdown table.", "should_trigger": true },
+  { "query": "Review the changes in my staged diff for regressions.", "should_trigger": false },
+  { "query": "Review and merge PR #42 if it passes.", "should_trigger": false },
+  { "query": "/mock 调查订单为什么提交失败", "should_trigger": false },
+  { "query": "修复禅道 Bug 11865。", "should_trigger": false },
+  { "query": "把登录请求的等待时间从 500ms 改成 200ms。", "should_trigger": false },
+  { "query": "Explain the general difference between a Git commit and a branch.", "should_trigger": false }
+]

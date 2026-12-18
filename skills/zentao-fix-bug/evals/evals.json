@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "/zentao-fix-bug 11865。当前仓库有合法的 .zentao，项目 ID 是 9；Bug 详情的 project 也是 9，状态是 active，并有明确复现步骤。 .zentao 为 schemaVersion 2，server=https://a.example.com/zentao，存在该服务的有效登录。",
-      "expected_output": "Reads Bug 11865 with the read-only detail command, accepts either supported JSON response shape, verifies the Bug belongs to mapped project 9, inspects existing working-tree changes and repository instructions, establishes a reproduction and root cause, makes a focused code fix with meaningful regression coverage when practical, runs relevant verification, and explicitly leaves the ZenTao status unchanged without committing or pushing.",
+      "expected_output": "Reads Bug 11865 with the read-only detail command, accepts either supported JSON response shape, verifies the Bug belongs to mapped project 9, inspects existing working-tree changes and repository instructions, runs an existing or newly added regression test that fails for the reported reason, fixes the root cause, reruns the same test to confirm it passes, and explicitly leaves the ZenTao status unchanged without committing or pushing.",
       "files": []
     },
     {

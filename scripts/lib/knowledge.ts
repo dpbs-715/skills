@@ -101,7 +101,7 @@ export function parseKnowledgeIndex(markdown: string): KnowledgeIndexEntry[] {
   return entries
 }
 
-async function readKnowledgeText(file: string) {
+export async function readKnowledgeText(file: string) {
   const bytes = await readFile(file)
   if (!isUtf8(bytes) || bytes.includes(0)) throw new Error(`${file}: expected UTF-8 Markdown; check the encoding before retrying.`)
   return bytes.toString('utf8')
@@ -189,7 +189,7 @@ async function listNoteFiles(dir: string): Promise<string[]> {
   return files
 }
 
-function firstParagraphSummary(markdown: string): string {
+export function firstParagraphSummary(markdown: string): string {
   const paragraph: string[] = []
 
   for (const [index, line] of markdown.split(/\r?\n/u).entries()) {
@@ -297,7 +297,7 @@ export async function migrateKnowledge({ root = repoRoot(), write = false }: Kno
   return write ? withKnowledgeLock(root, migrate) : migrate()
 }
 
-function assertSafeSlug(slug: string): string {
+export function assertSafeSlug(slug: string): string {
   const normalized = normalizeIndexPath(slug)
   const segments = normalized.split('/')
 

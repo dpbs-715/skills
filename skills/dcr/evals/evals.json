@@ -12,6 +12,17 @@
         "Traces a subscription rejection to an incorrect live badge and proposes preserving history with an accurate indicator.",
         "Limits findings to the supplied patch and contract and gives a concrete verification step."
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Review only this change in limits.js:12: `const limit = input ?? 50` becomes `const limit = input || 50`. The HTTP handler rejects nonpositive limits before calling this helper. The export worker calls it directly with numeric 0 for a headers-only export. The helper returns the first `limit` records. Use only this information; do not run code or edit files.",
+      "expected_output": "Reports the export regression at the changed line, not a second finding for the guarded HTTP path.",
+      "files": [],
+      "assertions": [
+        "Uses the worker's supported zero limit as a counterexample: an export that should contain no records can include up to 50.",
+        "Does not claim HTTP accepts zero or invent failures for unknown callers.",
+        "Connects the finding to limits.js:12 and distinguishes code reasoning from an executed test."
+      ]
     }
   ]
 }

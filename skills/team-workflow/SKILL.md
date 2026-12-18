@@ -1,25 +1,78 @@
 ---
 name: team-workflow
-description: Use when the user asks for multiple agents or a team workflow, or applicable agent-routing instructions request delegation of bounded specialist work. Bind repository roles, coordinate tasks, collect results, and verify the combined deliverable. Direct use of a role without delegation does not need this skill.
+description: "Use for /team-workflow, $team-workflow, requests for subagents, independent review, competing solutions (Arena), parallel coverage (Swarm), adversarial review (Interrogate), or a team proposed by agent-routing. Confirm one task-specific plan before launch. Skip ordinary direct role use, solo comparisons and routine reviews."
 ---
 
 # Team Workflow
 
-Use this skill for user-requested collaboration or delegation requested by applicable [agent-routing rules]({{REPO_ROOT}}/rules/agent-routing/RULES.md). Build the smallest useful team for the current task using roles from `{{REPO_ROOT}}/agents/`. This skill owns task coordination; each role owns its specialist instructions. Respect a user's request to avoid delegation, and apply relevant roles directly instead.
+The lead coordinates the task and judges the results. Follow the applicable
+[agent-routing rules](<{{REPO_ROOT}}/rules/agent-routing/RULES.md>) without
+restarting role selection. If no task was provided, ask for it. Do not launch
+for a solo request, a simulation or a preview of the team plan. A request for
+agents to design or review something is not permission to implement it.
 
-1. Start from the user's concrete task and build the smallest useful task plan. Select roles and dependencies for this run. Keep the plan in the current task; save a reusable template under `{{REPO_ROOT}}/teams/` only when the user asks.
-2. Inspect the selected roles under `{{REPO_ROOT}}/agents/`, reusing the agent.json and AGENT.md already loaded for each role. If no role fits a needed task, use a general agent with a clearly scoped assignment instead of inventing a specialist.
-3. Record prerequisites for each task. Start a dependent task after the lead agent has checked and accepted its prerequisite outputs. Independent ready tasks may run concurrently within the host's limits.
-4. For every delegated task, specify its objective, relevant context, owned files or subject area, expected output, and validation. Bind its role configuration using the instructions below. Track the returned subagent identifier or task name together with the assigned role and task.
-5. Avoid assigning overlapping edits to the same files. When isolation is available and useful, give coding agents separate worktrees or branches. Keep the final integration with the coordinating agent.
-6. Collect each result with the role used, skills actually used, evidence, changed files, unresolved questions, and verification. Resolve conflicting findings against sources and tests, then verify the assembled result. When the user changes scope, update affected assignments and check their results against the latest scope before accepting them.
-7. Report the final outcome and include the completion report below. Identify work that could not be completed and why.
+## Choose the mode
 
-Reuse an active or accepted assignment for the same role and objective instead of dispatching it again when a document links back to this workflow. Follow the routing rules' per-agent loading deduplication. Include in each subagent assignment that it should perform the assigned work without restarting team selection or delegating further unless explicitly required. New findings can justify a bounded follow-up; a repeated reference alone cannot.
+Use the requested mode or choose by the result needed. Read the matching guide
+before proposing assignments. Counts below are suggestions, excluding the lead.
+
+| Mode | Use when | Suggested subagents |
+| --- | --- | --- |
+| [Collaboration](references/collaboration.md) | Different responsibilities contribute to one result | Smallest useful set of roles |
+| [Arena](references/arena.md) | Independent candidates solve the same problem | 3 |
+| [Swarm](references/swarm.md) | Separate slices must cover a defined scope | Based on independent slices |
+| [Interrogate](references/interrogate.md) | Challenge one design or implementation from different angles | 2–3, or 1 for a single independent check |
+
+Combine modes only for distinct requested outcomes. Include all phases in one
+plan. Work directly if there is no useful independent assignment.
+
+## Confirm once before launch
+
+1. Check what the current host can actually run without starting a trial agent.
+   In Pi use the available subagent extension; in Codex use the exposed subagent
+   tools. Do not assume either supports model selection or inheritance. If a
+   requested model is unavailable or ambiguous, explain the issue and offer
+   supported choices before launching anyone. Never silently substitute models,
+   providers or a host default. If no delegation tool exists, disclose that and
+   offer direct work instead.
+2. Reuse the user's choices for this task. If the user already authorized the
+   exact work, mode (including an unambiguous description), count and models,
+   do not ask again. Otherwise **ask once and wait**. Show the proposed mode,
+   total subagents, each assignment and model together. Suggest the current
+   model where supported. Let the user accept, adjust the count or models, or
+   choose direct work. For example: “Arena: three independent designs, all on
+   the current model. I'll compare them. Proceed, adjust, or work solo?”
+3. A clear answer completing or approving that plan is enough. Silence, a
+   preview, or approval of a different task is not. Do not ask per worker or
+   phase. If the user declines delegation, continue directly. Confirm only
+   changes outside the approved plan, such as extra workers, different models
+   or expanded scope. Never persist model choices. Save a reusable team
+   template only on explicit request.
+
+## Coordinate and verify
+
+- Use matching roles under `{{REPO_ROOT}}/agents/`, reusing loaded definitions.
+  Otherwise assign a scoped general agent. Give each worker the goal, inputs and revision, scope,
+  permitted actions, deliverable and check. Require it to work without further
+  delegation. Track its ID, assignment and role. Reuse active or accepted work;
+  a repeated reference is not another assignment. Deliberately independent
+  candidates have distinct slots even when their roles match.
+- Run independent tasks within host limits. Isolate concurrent writers in
+  separate worktrees or serialize them. Never have two writers in one checkout.
+  The lead checks prerequisites before dependent work, integrates the result
+  and verifies it against the latest authorized scope. If the user changes
+  scope, update affected assignments before accepting their results.
+- Collect actual evidence, changes, skills used, checks and unresolved issues.
+  Resolve disagreements against the requirements, sources and tests, not votes.
+  The lead alone adjudicates; do not dispatch a separate judge or tie-breaker.
+  Return unresolved product or preference choices to the user.
+- On launch or execution failure, stop further dispatch and report the failure
+  and missing coverage. Preserve completed results. Never silently replace a
+  worker or count incomplete, blocked or cancelled work as a pass.
 
 ## Role configuration
 
-- When the host supports selecting an installed native role, select that role explicitly. A task label such as "UI designer" does not load a role by itself.
+- When the host supports selecting an installed native role, select that role explicitly. A task label such as "UI designer" does not load a role by itself. Use the approved model for each assignment; a role's default must not override that choice.
 - For a generic subagent, include the absolute paths to the chosen role's `AGENT.md` and `agent.json` in its assignment and require it to read both before work. Resolve `rules` relative to `{{REPO_ROOT}}`. For matching names in `skills` and `agentOnlySkills`, pass the `SKILL.md` paths from their folders under `{{REPO_ROOT}}/generated/` without preloading the list. Require the subagent to follow applicable rules and load only skills whose triggers match its assignment, including any explicit-request condition. Do not assume it inherits the lead agent's context. If the host cannot access these files, provide the relevant instructions in its assignment; report any required configuration that remains unavailable.
 - Ask the subagent to identify the role and skills it actually used in its result. Check this against the assignment before crediting a repository role in the report. A general agent with no repository role must be reported as such.
 
@@ -32,4 +85,5 @@ After the overall result, include a compact table in the user's language with on
 
 Use the actual task name or a short unambiguous identifier, the manifest's role name, and links to deliverables when available. Include skills actually used when they help explain the contribution; a configured skill list is not evidence of use. Report failed, blocked, cancelled, or unverified work accurately. Briefly describe the lead agent's integration and final verification after the table. If no subagents ran, say the lead agent completed the work directly and omit the table.
 
-If the user invokes this skill without a task, ask for the task before delegating. Do not spawn agents for tasks that have no meaningful independent parts. Do not treat a role's skill list as a runtime security boundary: some hosts expose other installed skills to every agent. Follow explicit user instructions even when they differ from a role's default skill list.
+A role's skill list is not a permission boundary. Team approval does not expand
+file access, allow writes during a review, or authorize publication.

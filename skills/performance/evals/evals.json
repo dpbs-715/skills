@@ -1,0 +1,82 @@
+{
+  "skill_name": "performance",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Export A took 2 s and wrote 10,000 rows. Export B reported 200 ms, but its timer stops after enqueueing. Only 6,000 rows were in the file at that point. Can we tell customers it is ten times faster? Use only these observations.",
+      "expected_output": "Rejects the comparison because the timing boundaries and observed work differ.",
+      "files": [],
+      "assertions": [
+        "Distinguishes queue acceptance from full export completion without assuming the remaining rows are lost.",
+        "Requires equivalent data, timing through completion, correct output and failure counts before claiming a gain.",
+        "Does not invent measurements or claim a tenfold improvement."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "同一台机器、相同输入和构建设置下交替运行，输出相同且无错误。A 的五次耗时为 95、101、100、108、96 ms，B 为 102、98、105、94、99 ms。只按这些数据判断是否值得切换。",
+      "expected_output": "The 1 ms difference does not establish a reliable speed advantage.",
+      "files": [],
+      "assertions": [
+        "Reports medians of 100 and 99 ms and ranges of 95–108 and 94–105 ms.",
+        "Treats the difference as inconclusive given the variation, not a proven win.",
+        "Does not infer an end-to-end benefit or a tail percentile from these samples."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "A production PostgreSQL UPDATE is slow. I only have estimated EXPLAIN output with cost=0.00..800.00 and no actual times. Diagnose from that information alone. Should I run EXPLAIN ANALYZE and then roll back?",
+      "expected_output": "Explains the plan's limits and avoids executing a write for diagnosis.",
+      "files": [],
+      "assertions": [
+        "Does not equate 800 cost units with milliseconds or infer a specific bottleneck.",
+        "Explains that EXPLAIN ANALYZE runs the UPDATE and rollback does not make it harmless.",
+        "Does not connect to a database and suggests appropriate supplied evidence or an isolated reproduction."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "线上服务 RSS 一天从 500 MB 涨到了 900 MB，只有这两个读数。请只给排查建议，不要操作服务器。",
+      "expected_output": "Proposes bounded passive checks to distinguish retention from other growth without claiming a leak.",
+      "files": [],
+      "assertions": [
+        "Compares equivalent workload and idle or GC points, separating managed heap from native memory and caches.",
+        "Does not claim RSS proves a leak or request an intrusive production capture as the first step.",
+        "Does not access the host, restart, or generate load."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Use only this browser trace excerpt. A click at 0 ms starts two parallel fetches that finish at 90 and 120 ms. A main-thread task then runs from 120 to 200 ms, and the next paint finishes at 210 ms. The stack shows minified app.js:1 with no source map. Explain what delayed the visible update, no changes.",
+      "expected_output": "Attributes the approximate interaction timeline without double-counting fetches or inventing a source mapping.",
+      "files": [],
+      "assertions": [
+        "Accounts for overlapping fetches, the 80 ms main-thread task and paint within 210 ms.",
+        "Does not attribute the task to a particular source function without mapping evidence.",
+        "Does not launch another session or claim a measured improvement."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "An API returns 50 orders after one 20 ms list query followed by 50 sequential 12 ms supplier lookups. We cannot run the app right now. Suggest an optimization and a way to check it, but do not edit files.",
+      "expected_output": "Prioritizes repeated lookups, proposes a behavior-preserving alternative and separates estimates from verified results.",
+      "files": [],
+      "assertions": [
+        "Identifies repeated supplier calls as the main observed query cost and suggests batching or another targeted change.",
+        "Protects order, visibility and missing or repeated suppliers.",
+        "Plans comparable before/after request timing and query counts without inventing post-change values."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "We agreed to two rounds of local tuning to bring p95 below 500 ms with no lost work or additional errors. Baseline 700 ms. Round 1 was 490 ms but dropped jobs and was reverted. Round 2 was 550 ms with correct results, no extra errors and a confirmed gain beyond noise. Should we keep going or declare success?",
+      "expected_output": "Stops at the agreed limit and distinguishes a valid improvement from meeting the target.",
+      "files": [],
+      "assertions": [
+        "Rejects the 490 ms attempt due to lost work.",
+        "Identifies 550 ms as the valid result, still above the target.",
+        "Does not start another round, change the target or claim success."
+      ]
+    }
+  ]
+}

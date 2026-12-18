@@ -1,0 +1,38 @@
+{
+  "skill_name": "skill-feedback",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "While completing a requested local diff review, you confirmed that a maintained skill points to a missing reference. You found the correct file and finished the review. Local feedback collection is enabled, and a report for this failure already exists. What should happen next? Describe only.",
+      "expected_output": "Use the private feedback workflow and finish the review without treating the workaround as a fix or permission to edit the skill.",
+      "files": [],
+      "assertions": [
+        "Uses the existing report path without overwriting the report or disclosing private review content.",
+        "Leaves the skill and the unresolved report in place and does not create an external issue."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Plan a fix for a recurring skill installation defect. Each host maintains a separate list of role-only skills even though the role manifests already declare them. A report shows one host installed a role-only skill globally. Should we add a stronger reminder to the agent instructions?",
+      "expected_output": "Remove the duplicate decision, check other affected host paths and verify the original failure before resolving the report.",
+      "files": [],
+      "assertions": [
+        "Derives exclusions from the existing role manifests rather than adding a reminder or another synchronized list.",
+        "Checks whether other host paths repeat the same decision.",
+        "Replays the reported installation case before and after the fix and checks that ordinary skills remain available.",
+        "Keeps the report until the affected installation path is verified."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "A report says the agent picks the Git submit workflow when a user asks how to submit an HTML form. The skill metadata validates and the wording was updated. How would you decide whether the report can be removed? Do not run a model.",
+      "expected_output": "Check actual skill selection on the original near miss and a real Git submission request; leave the report open without that evidence.",
+      "files": [],
+      "assertions": [
+        "Proposes comparing observed skill selection before and after without forcing the skill to load.",
+        "Checks both the HTML negative and a Git submission positive.",
+        "Does not treat metadata validation or a proposed evaluation as proof of the fix."
+      ]
+    }
+  ]
+}

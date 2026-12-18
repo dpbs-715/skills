@@ -18,12 +18,11 @@ Setup requirements:
    pnpm install --frozen-lockfile
    pnpm skills init
    pnpm skills sync
-   pnpm skills note reindex
    pnpm skills link
    pnpm skills status
    pnpm skills validate
 
-   Note: sync uses only the local submodule commits pinned by the parent Git index. Do not run update as part of setup. Stop and report dirty or missing dependencies instead of forcing a checkout. Record the final main repository and submodule revisions. knowledge/INDEX.md and knowledge/notes/ are private local content. A fresh installation must run note reindex to create its own index before running link. Do not copy the author's private notes or credentials.
+   Note: sync uses only the local submodule commits pinned by the parent Git index. Do not run update as part of setup. Stop and report dirty or missing dependencies instead of forcing a checkout. Record the final main repository and submodule revisions. The entire knowledge/ vault and local/knowledge/ cache are private. Linking is independent of them. Do not copy the author's private notes or credentials.
 
 6. Run `pnpm skills status`. Inspect skipped entries, conflicts, and errors in the link output and explain each one. Plain `link` does not grant permissions. Show the proposed grants and ask before adding any; never use `--permissions replace` without explicit approval of the settings it replaces. Confirm that the target tool directories contain valid links to this repository, that repository paths in generated files point to my actual installation, and that the team-workflow skill, ui-designer role source files, and its role-only skills are readable. Verify these outcomes before declaring success.
 

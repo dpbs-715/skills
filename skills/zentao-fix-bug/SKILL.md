@@ -118,24 +118,28 @@ applies.
 
 Apply the `engineering-rules` skill for implementation and verification and the
 `problem-solving-rules` skill for reproduction and root-cause work, together
-with repository-local instructions such as `AGENTS.md`. ZenTao-specific points:
+with repository-local instructions such as `AGENTS.md`. After checking scope,
+use [project-knowledge](<{{REPO_ROOT}}/generated/project-knowledge/SKILL.md>)
+for relevant feature maps and known failures. Confirm them against current code;
+update only reusable verified guidance, never copy the Bug report.
+ZenTao-specific points:
 
 - Translate the Bug evidence into observed behavior, expected behavior,
   reproduction conditions, and an explicit success criterion. Do not invent
   missing requirements from the title; if missing information would materially
   change the fix and cannot be found in the repository, tests, or Bug detail,
   pause with one focused question.
-- Reproduce the failure when practical, preferably as a regression test, and
-  fix the root cause rather than the reported symptom.
+- Use the reported failure as the regression case under `engineering-rules`.
+  Fix the root cause rather than the reported symptom.
 - If the repository already contains the fix, do not create a cosmetic change;
   report the code and verification evidence instead.
 - Do not install dependencies or perform external writes unless they are a
   necessary in-scope step and the environment grants the required permission.
-- Before declaring success, inspect the final diff, confirm the reproduction or
-  regression check now passes, and state any verification that could not be
-  run. Do not call the code fixed without causal evidence and relevant
-  verification. If blocked, leave the working tree safe and report what was
-  learned and the next concrete action.
+- Before declaring success, inspect the final diff and report the regression
+  test results before and after the fix, including any blocked runs. Do not
+  call the code fixed without causal evidence and relevant verification.
+  If blocked, leave the working tree safe and report what was learned and the
+  next concrete action.
 
 ## Result
 

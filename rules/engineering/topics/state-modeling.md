@@ -29,6 +29,8 @@ Choose the representation after understanding the state relationship.
 For changes involving concurrent writes, retries, streaming, or remote synchronization, make the relevant time semantics explicit:
 
 - Identify when a command is accepted, when it completes, and which owner determines ordering.
+- For an order-sensitive business rule, trace a normal sequence and a competing one. When tracing a check followed by a write, consider what another caller can do between them unless the implementation guarantees they are atomic. For example, two buyers can both see the last unit available before either reserves it. Check that only one reservation succeeds, not just that the final stock reads zero.
+- Test the risky order with controlled events rather than sleeps. Check the invariant at each boundary where it must hold, including observable effects that a later state update cannot undo.
 - If a command returns an immediate acknowledgement (ACK), keep the initiating interaction pending until an event or snapshot confirms the requested transition. Release it on confirmation or explicit failure so a second submission cannot slip through after acceptance.
 - For background work, trace a crash after acceptance but before dispatch. Identify the durable pending record, how a worker finds and claims it after restart, and how interrupted work is distinguished from work that never started.
 - Where delivery can repeat, define the deduplication identity and the effects a retry may repeat. For an intentional rerun, specify which inputs and targets use the original snapshot and which are resolved again. Recheck current permissions.

@@ -1,0 +1,12 @@
+{
+  "skill_name": "project-knowledge",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Workspace shop includes web and api. The save endpoint moved. Explain how you would update existing purchase order knowledge after an authorized refactor. Do not actually edit files.",
+      "expected_output": "Check the existing feature and verified callers, then propose an in-place correction.",
+      "files": [],
+      "assertions": ["Uses the workspace ID for the shared feature and member keys for repository conventions.", "Avoids dated notes, credentials and duplicate path maps.", "Does not edit during the simulation."]
+    }
+  ]
+}

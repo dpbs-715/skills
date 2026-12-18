@@ -1,0 +1,18 @@
+[
+  { "query": "/performance Compare the two local CSV exporters.", "should_trigger": true },
+  { "query": "$performance 帮我定位首页首屏加载慢的原因。", "should_trigger": true },
+  { "query": "订单列表接口从 300ms 变成 2s，帮我定位并优化。", "should_trigger": true },
+  { "query": "这个 SQL 很慢，只分析附上的执行计划。", "should_trigger": true },
+  { "query": "The server is at 95% CPU while idle. What would distinguish a busy loop from traffic?", "should_trigger": true },
+  { "query": "切换页面几十次后内存一直涨，看看是不是泄漏。", "should_trigger": true },
+  { "query": "Check if our benchmark really demonstrates a throughput gain.", "should_trigger": true },
+  { "query": "Analyze the attached .cpuprofile and explain the hottest stack.", "should_trigger": true },
+  { "query": "最多试三轮，把本地导入耗时降低到两秒以内。", "should_trigger": true },
+  { "query": "把按钮上的 Performance 改为性能。", "should_trigger": false },
+  { "query": "优化一下这段说明文字，让新人能看懂。", "should_trigger": false },
+  { "query": "将公共组件提取到单独文件，保持现有功能不变。", "should_trigger": false },
+  { "query": "Explain this exception stack trace: TypeError: undefined is not a function.", "should_trigger": false },
+  { "query": "用 psql 列出测试库的表。", "should_trigger": false },
+  { "query": "帮我把员工绩效评估表增加一个评分字段。", "should_trigger": false },
+  { "query": "Explain why we chose this directory layout from Git history.", "should_trigger": false }
+]

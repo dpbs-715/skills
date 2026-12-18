@@ -60,8 +60,8 @@ The [shared host layouts](../scripts/lib/defaultTargets.ts) include Antigravity:
   `rules/`, and `generated/` directories. Only explicit `link --permissions add`
   or `link --permissions replace` adds missing grants to
   `userSettings.globalPermissionGrants.allow` in `~/.gemini/config/config.json`.
-  This includes the generated personal knowledge index. The source notes under
-  `knowledge/` and private integration data under `local/` are outside these grants.
+  The private vault under `knowledge/` and its search index and integration data
+  under `local/` are outside these grants. Installed skills contain no note index.
   Unlinking removes recorded additions, preserving pre-existing permissions. For an older installation, follow
   the [permission migration](upgrading-local-meta.md#antigravity).
 

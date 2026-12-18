@@ -18,6 +18,10 @@ context. Repeat discovery when the working repository changes or a map is
 updated; reuse it during ordinary follow-up turns. After compaction, rediscover
 if this context is missing. Do not reuse another session's active checkout.
 
+For project work or reusable lessons, follow [knowledge-rules](../../generated/knowledge-rules/SKILL.md).
+Use the discovered workspace name for project knowledge and the current member
+key for repository conventions. Discovery itself never initializes notes.
+
 Member `bindings` identify shared ZenTao, PostgreSQL, and Apifox resources.
 Those skills resolve the effective binding through `project binding <kind>`;
 an explicit workspace reference takes precedence over repository-local files.

@@ -1,0 +1,16 @@
+[
+  { "query": "/handoff", "should_trigger": true },
+  { "query": "$handoff list", "should_trigger": true },
+  { "query": "/handoff resume order-fix", "should_trigger": true },
+  { "query": "/handoff continue", "should_trigger": true },
+  { "query": "/handoff done", "should_trigger": true },
+  { "query": "把当前任务保存成交接记录，我明天用 Codex 接着做。", "should_trigger": true },
+  { "query": "读取上次保存的交接任务，告诉我做到哪了。", "should_trigger": true },
+  { "query": "今天先到这里。", "should_trigger": false },
+  { "query": "口头总结一下进度，不要写文件。", "should_trigger": false },
+  { "query": "继续下一项。", "should_trigger": false },
+  { "query": "上次 GitLab 推送超时，继续提交流程。", "should_trigger": false },
+  { "query": "Prepare a design handoff for the UI engineer.", "should_trigger": false },
+  { "query": "Explain /handoff without saving anything.", "should_trigger": false },
+  { "query": "/reflect 复盘这次工作。", "should_trigger": false }
+]

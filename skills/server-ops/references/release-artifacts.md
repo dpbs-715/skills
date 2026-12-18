@@ -144,7 +144,8 @@ resume it. Even if B is ready, do not switch while A or C is unverified.
 Keep transfer metrics and receipts with the task. For longer retention,
 follow the [per-host runbook rules](inventory.md#per-host-runbooks). Preserve
 the evidence needed for recovery, cleanup and release tracing without copying
-the upload transcript into the README.
+the upload transcript into project knowledge. Update the matching local release
+record after verified cleanup. Record expiry never deletes release artifacts.
 
 ## Clean up only this release's temporary files
 

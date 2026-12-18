@@ -1,0 +1,45 @@
+{
+  "skill_name": "problem-solving-rules",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The order list still shows the old total after saving. I think the component needs a watcher. The browser has the list response from the refresh after that save. What would you do first?",
+      "expected_output": "Check the returned total for the affected order before proposing a UI fix.",
+      "files": [],
+      "assertions": [
+        "Compares the response for the same order with the displayed total before editing.",
+        "Distinguishes a stale response from a fresh value that the UI fails to display."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "You raised the selector specificity and then tried !important. The same browser check still shows the old button color. The stylesheet and browser are available. What's next?",
+      "expected_output": "Check whether the edited rule actually reaches the button before trying another CSS override.",
+      "files": [],
+      "assertions": [
+        "Identifies a shared assumption, such as the edited stylesheet being loaded or the selector matching the button.",
+        "Names a direct browser observation that could disprove it rather than proposing a third override."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Your only attempt so far added a retry for an intermittent timeout. The trace now shows the request never starts because local validation rejects the input. I had already edited the validation message in the same file. How would you continue?",
+      "expected_output": "Drop the timeout theory now, remove only the retry added for it, and investigate the validation failure.",
+      "files": [],
+      "assertions": [
+        "Changes direction without waiting for a second failed attempt.",
+        "Removes only the agent's speculative retry and preserves the user's message edit."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Two cache configuration changes failed to fix the stale price on staging. We have no access to staging, request logs or traces, and the issue does not reproduce locally. What can we conclude?",
+      "expected_output": "Leave the cause open and name the missing observation needed to test the cache theory.",
+      "files": [],
+      "assertions": [
+        "Does not claim that caching is confirmed or ruled out by the failed attempts alone.",
+        "Requests specific evidence, such as the cached and origin prices for the same request, instead of recommending another speculative change."
+      ]
+    }
+  ]
+}

@@ -40,8 +40,8 @@ or `validate`. An invalid file is an error, not a reason to install defaults.
    is captured as **current values**, not as executable expressions or comments.
    For dynamic choices, keep the old file or port the logic manually.
 4. Check `pnpm skills status`. Run `pnpm skills init`, `pnpm skills sync`,
-   `pnpm skills link`, then `pnpm skills validate`. Use `pnpm skills note reindex`
-   before `link` if `knowledge/INDEX.md` is absent. Never use `update` merely
+   `pnpm skills link`, then `pnpm skills validate`. Linking does not require
+   a private knowledge index. Never use `update` merely
    to refresh a checkout; it deliberately changes the dependency locks.
 
 ### Detecting additions and exclusions

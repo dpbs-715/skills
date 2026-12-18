@@ -64,16 +64,78 @@ pnpm eval:compare kimi-coding/k3 "$base" engineering:1,engineering:3,engineering
 ```
 
 The first tree comes from the requested Git commit or verified local snapshot.
-The candidate is the current working copy of **tracked** Markdown files in the
-selected workflow bundles, communication rule and engineering topics. Both receive the current case input. Review those files
-before a run; untracked references are not included. The runner snapshots text,
+Normal snapshots now include **tracked** Markdown under `skills/` and `rules/`,
+excluding `evals/`. The candidate uses working-copy contents of those paths.
+Both sides receive the same current case prompts and declared inputs. Review
+these before a run. Newly created skills need to be tracked first; older
+snapshots may lack the selected entry. The runner snapshots text,
 not executable code from either tree, and starts a fresh temporary Pi session per
 case, side and repetition. It disables context, implicit skills, extensions,
 MCP and built-in tools. Only the explicit fixture tools can run: `read_fixture`
 reads the in-memory file map and `repo` simulates operations, never executing a
-shell, Git, gh or glab. Pi itself still uses its configured provider. The trigger
-probe supplies an eight-skill workflow catalog, not the candidate body; it checks
-for the fixture path actually read, not the entire native host's discovery behavior.
+shell, Git, gh or glab. Pi itself still uses its configured provider.
+
+### Text, trigger and omission comparisons
+
+```sh
+# Compare answers using the same supplied diff. Grade the answers manually.
+pnpm eval:compare kimi-coding/k3 HEAD text:dcr:3 2
+# Compare with and without the selected rule. No source files are changed.
+pnpm eval:compare kimi-coding/k3 --ablate text:engineering-rules:7,text:engineering-rules:8 2
+# One positive query and one near miss from commit/evals/trigger-evals.json.
+pnpm eval:compare kimi-coding/k3 HEAD trigger:commit:1,trigger:commit:3
+```
+
+- `text:<registered name>:<case id>` loads a shared directory skill or rule
+  and offers the declared text inputs via `read_fixture`. It tests answers and
+  plans, **not** actual edits, integrations or test execution. Use the dedicated
+  workflow probes below for simulated operations. The private knowledge index
+  is not an evaluation source.
+- `--ablate` replaces the baseline argument for text cases of **one** source.
+  The control omits that source directory and its instructions in memory. The
+  candidate keeps them. For a smaller edit, freeze a snapshot before trimming
+  the text and compare against that digest instead.
+- `trigger:<skill>:<row>` selects a **one-based** query from the trigger file.
+  The model sees the catalog of available installable directory skills, not
+  the expected answer. The grader checks whether the target file was actually
+  read. `trigger:positive` and `trigger:negative` retain the original submit
+  probes with the eight-workflow catalog. Neither measures native host routing.
+
+The runner loads all selected inputs and scoring criteria before the first
+model call. Run each side 1–5 times. For an independent review, open only
+`blind.json` first: each pair has the prompt, criteria, answers and tool calls
+in random A/B order. Record your verdict before opening `summary.json`, which
+reveals the side for each pair in the same order. Model or version details in
+free text are not redacted. Keep these files private.
+
+`summary.json` includes per-side `stats`: tool calls, separate token counts
+(`null` if incomplete), and pass/fail/manual counts. `passRate` is passes divided
+by passes plus failures, or `null` if no runs have a decision. A manual case
+is not an automatic success. Check individual trials before drawing conclusions.
+
+### Retention and manual cleanup
+
+Each completed comparison automatically removes completed results older than
+**30 days** from `local/evaluations/`. Age is measured from the last modified
+file in a complete result, including `summary.json`. This is not a timer:
+snapshots, interrupted runs, `test` and `validate` do not start cleanup.
+Incomplete pairs, unrecognized files and symlinks are left alone. Move results
+you need to keep longer to another private directory.
+
+```sh
+pnpm eval:cleanup                         # preview expired comparison folders
+pnpm eval:cleanup --yes                   # remove those expired results
+pnpm eval:cleanup --snapshot <digest>     # preview one specific snapshot
+pnpm eval:cleanup --snapshot <digest> --yes
+```
+
+Snapshots are **never** expired automatically. Use the full 64-character
+snapshot filename without `.json`. Check that you no longer need the baseline;
+removing it can make an uncommitted version impossible to reproduce. Snapshot
+cleanup verifies the content hash and does not also clean comparison folders.
+`pnpm skills cleanup` remains separate.
+
+### Workflow probes
 
 `commit:1` requires a successful test, `commit:2` has no required test, and
 `commit:3` returns failure. Grading distinguishes attempted calls, rejected

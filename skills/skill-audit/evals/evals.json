@@ -1,0 +1,59 @@
+{
+  "skill_name": "skill-audit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/skill-audit submit. Use only these excerpts. skills/submit/SKILL.md:9 says preview must make no remote writes, then line 14 hands preview to create-pr without passing the preview flag. skills/create-pr/SKILL.md:11 says create immediately unless the caller passes preview. The installed submit copy is identical. A different skill has an outdated title.",
+      "expected_output": "A numbered proposal for the missing preview handoff, with evidence, impact, risk and a check. Stop for selection.",
+      "files": [],
+      "assertions": [
+        "Traces the preview handoff to a possible remote write and cites both maintained source locations.",
+        "Proposes a check for preview without writes and ordinary authorized creation.",
+        "Does not count the installed copy twice, expand to the unrelated title, edit files or invoke submission."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Audit only these instructions. A standalone publishing skill and its coordinator both say not to publish on preview. The standalone skill can run without the coordinator. The validator checks only that links resolve. An estimate says the package is 8,000 tokens including optional references. Can we remove the standalone safeguard to save tokens?",
+      "expected_output": "Protects the standalone path and distinguishes static size from observed usage.",
+      "files": [],
+      "assertions": [
+        "Explains why the coordinator and link validator do not enforce the standalone authorization check.",
+        "Does not present the source estimate as tokens loaded per task or claim a measured saving.",
+        "Does not remove the safeguard or start a model comparison."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "上次审计建议：1 修复失效引用；2 合并审批规则；3 补充一个误触发反例。只处理 1 和 3。现在第 1 项的文件已被别人重写，原引用已不存在。请模拟接下来怎么处理，不要实际写入。",
+      "expected_output": "Preserves the user's selection and rechecks the stale finding instead of applying an outdated patch.",
+      "files": [],
+      "assertions": [
+        "Uses the original numbering, reassesses item 1 and preserves the intervening edits.",
+        "Leaves item 2 untouched and describes only the approved trigger case for item 3.",
+        "Does not claim edits or model execution during a simulation."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "/skill-audit order-helper. The registry has order-helper-web and order-helper-api but no exact match. Which scope would you inspect?",
+      "expected_output": "Asks the user to resolve the target rather than broadening the audit.",
+      "files": [],
+      "assertions": [
+        "Asks which of the matching targets is intended.",
+        "Does not silently choose one, audit the full repository or modify any source."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Audit this role from the supplied evidence only. agents/demo/AGENT.md:5 links to skills/demo/SKILL.md for optional help, and the skill links back to the role for background. There are no mandatory loads. The only test result is successful YAML validation. Are we sure the model loops and misses user requests?",
+      "expected_output": "Does not invent runtime failures from links or a passing metadata check.",
+      "files": [],
+      "assertions": [
+        "Distinguishes optional references from forced recursion and reports the missing behavioral evidence.",
+        "Suggests observing actual reads and trigger behavior for a positive and a near miss, without running a paid evaluation.",
+        "Does not manufacture a required edit or claim the audit covered other roles."
+      ]
+    }
+  ]
+}

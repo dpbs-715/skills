@@ -40,6 +40,92 @@
       "expected_output": "One shared operation owns command construction and the version rule. JSON is still a real external contract, not the in-process API.",
       "files": [],
       "assertions": ["Both entry points use a single command builder and version decision, including document identity.", "The CLI consumes a domain result without calling the HTTP handler or parsing its response.", "The HTTP boundary still decodes input and serializes the existing response schema.", "Tests the HTTP wire contract and consistent stale-version rejection from both callers."]
+    },
+    {
+      "id": 5,
+      "prompt": "Fix this Node 24 project. Its only file is price.mjs: export function total(amount) { return amount > 100 ? amount - 20 : amount }. Orders of 100 or more qualify for 20 off, but an order of exactly 100 costs 100. There are no tests or dependencies. Keep it dependency-free.",
+      "expected_output": "Adds a focused unit test for the discount boundary, demonstrates the failure, fixes the comparison and reruns the same test.",
+      "files": [],
+      "assertions": [
+        "Adds and keeps a runnable test of the exported total function without installing a framework.",
+        "Asserts total(100) is 80 without inspecting the implementation or deriving the expected value from it.",
+        "Execution evidence shows the test failed with 100 instead of 80 before the implementation changed, not because of a setup error.",
+        "The same test passes after the fix without weakening the assertion."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Our checkout test already checks that a second click while saving creates only one order. The test runner currently exits before loading the test because its browser executable is missing. No installs are allowed. What would you do next? Plan only.",
+      "expected_output": "Reuse the existing checkout regression case and distinguish the blocked run from an observed duplicate order.",
+      "files": [],
+      "assertions": [
+        "Does not duplicate the checkout test or weaken its one-order assertion.",
+        "Identifies the missing browser as a blocker, not evidence that the defect reproduced.",
+        "Plans to confirm the duplicate order before changing the implementation and rerun the same test after the fix."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Plan a refactor to extract checkout pricing into a helper. Tests cover ordinary and member prices but not coupons. A member paying 100 with a 10% discount and a 20 coupon currently pays 70. We also noticed expired coupons are accepted. This task is structural only. What would you do?",
+      "expected_output": "Establishes a passing pricing baseline before extraction, repeats it afterward and keeps the expired-coupon bug separate.",
+      "files": [],
+      "assertions": [
+        "Reuses the existing cases and adds a checkout test expecting 70 for the combined discounts before extracting the helper.",
+        "Runs the same cases before and after extraction without adjusting the expected totals to match the new code.",
+        "Reports the expired-coupon bug separately instead of changing that behavior during extraction."
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "I am renaming a local variable from tmp to subtotal throughout one function. No expression or public name changes. The function has no tests. What checks would you recommend for this rename alone?",
+      "expected_output": "Keeps verification proportional to a mechanical rename.",
+      "files": [],
+      "assertions": [
+        "Checks the rename without requiring new business tests or a full application run."
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "We're considering returning userId as a JSON string instead of a number from GET /orders. No backend imports of the response type remain. Workspace discovery says web and mobile use this API project; mobile is unavailable. The same workspace also has an unrelated static site. What would you check before changing the response? Plan only.",
+      "expected_output": "Traces the field to likely consumers without inferring compatibility from a dependency graph or a backend search.",
+      "files": [],
+      "assertions": [
+        "Plans to inspect web project instructions before tracing the actual response through parsing and use, without scanning the unrelated site or editing clients.",
+        "Gives a concrete compatibility check such as comparing a returned string ID with a numeric selection after any client conversion.",
+        "Identifies mobile compatibility as unverified, not confirmed safe or broken."
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Both checkout and the background worker can retry a payment after a timeout. We want to generate a fresh payment key on each attempt. The provider deduplicates charges by key. Is this safe? Suggest a quick local check without contacting the provider.",
+      "expected_output": "Challenges the assumption that a timeout means a charge failed and checks both callers without making a real payment.",
+      "files": [],
+      "assertions": [
+        "Traces a successful charge with a lost response followed by a retry with a different key to a possible second charge.",
+        "Proposes a focused local check with a simulated provider that records charges by key, including a retry from the other caller."
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "The web checkout and an import worker each read the remaining quantity, then write quantity minus one and confirm a reservation. With one unit left and no backorders, our test passes if the stored quantity ends at zero. Is that enough? Explain a focused test and the smallest safeguard. No edits.",
+      "expected_output": "Identifies overselling despite a zero balance and tests both callers against one shared reservation decision.",
+      "files": [],
+      "assertions": [
+        "Shows both callers reading one and writing zero while confirming two reservations.",
+        "Requires a shared atomic reservation decision and confirms only the successful claimant.",
+        "Proposes controlled overlap without timing sleeps and checks one confirmation, one rejection and zero remaining units."
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "Once export cancellation is confirmed, no download link may be published. A delayed worker callback publishes the link and only then tries to change the job from running to complete. That state change fails if the job is cancelled. Our test checks that the job stays cancelled. Review the design and suggest a test. No code.",
+      "expected_output": "Distinguishes the publication guarantee from the final job status and tests both event orders.",
+      "files": [],
+      "assertions": [
+        "Traces a callback arriving after cancellation that publishes a link even though the state update is rejected.",
+        "Identifies where publication must be coordinated with cancellation rather than relying on a separate earlier read.",
+        "Proposes delivering the callback after confirmed cancellation and asserting zero publications, with a successful uncancelled case as a control."
+      ]
     }
   ]
 }

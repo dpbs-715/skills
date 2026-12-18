@@ -8,7 +8,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "skills": "node scripts/skills.ts",
-    "eval:compare": "node scripts/evaluations/compare.ts"
+    "eval:compare": "node scripts/evaluations/compare.ts",
+    "eval:cleanup": "node scripts/evaluations/cleanup.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

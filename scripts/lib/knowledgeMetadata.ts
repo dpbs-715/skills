@@ -1,6 +1,9 @@
 import { isMap, parseDocument, stringify } from 'yaml'
 
 interface Metadata {
+  title?: string
+  aliases?: readonly string[]
+  sources?: readonly string[]
   summary?: string
   tags?: readonly string[]
   whenToRead?: string
@@ -30,12 +33,16 @@ function frontmatter(markdown: string, path: string) {
 export function readNoteMetadata(markdown: string, path: string): Metadata & { body: string } {
   const parsed = frontmatter(markdown, path)
   if (!parsed) return { body: markdown }
-  const { summary, tags, when_to_read: scene } = parsed.document.toJS() ?? {}
+  const { title, aliases, sources, summary, tags, when_to_read: scene } = parsed.document.toJS() ?? {}
+  const strings = (value: unknown) => (Array.isArray(value) ? value : [value])
+    .filter((item): item is string => typeof item === 'string').map(singleLine).filter(Boolean)
   if (summary !== undefined && typeof summary !== 'string') throw new Error(`${path}: expected a text summary`)
   if (tags !== undefined) validateTags(tags, path)
   if (scene !== undefined && typeof scene !== 'string') throw new Error(`${path}: expected text in when_to_read`)
   return {
     body: parsed.body,
+    title: typeof title === 'string' ? singleLine(title) : undefined,
+    aliases: strings(aliases), sources: strings(sources),
     summary: summary === undefined ? undefined : singleLine(summary), tags,
     whenToRead: scene?.trim().replace(/\s+/gu, ' ') || undefined,
   }
@@ -44,7 +51,7 @@ export function readNoteMetadata(markdown: string, path: string): Metadata & { b
 /** Prepend only missing fields; do not reserialize handwritten properties, comments or body. */
 export function addNoteMetadata(markdown: string, fields: Metadata): string {
   const eol = markdown.includes('\r\n') ? '\r\n' : '\n'
-  const properties = { summary: fields.summary, tags: fields.tags, when_to_read: fields.whenToRead }
+  const properties = { title: fields.title, summary: fields.summary, tags: fields.tags, aliases: fields.aliases, sources: fields.sources, when_to_read: fields.whenToRead }
   const parsed = frontmatter(markdown, 'note')
   const map = parsed?.document.contents
   if (parsed && isMap(map) && map.flow && map.range) {

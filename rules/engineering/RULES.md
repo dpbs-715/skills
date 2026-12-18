@@ -8,7 +8,7 @@
 
 | When the work involves… | Read |
 | --- | --- |
-| Service or module design, cross-module changes, refactors, migrations, architecture or impact checks, API endpoints or inputs (even reviewing one optional parameter) | [Architecture](topics/architecture.md) |
+| Service or module design, cross-module changes, changes to shared function or component behavior, high-risk business logic, refactors, migrations, architecture or impact checks, API endpoints or inputs (even reviewing one optional parameter) | [Architecture](topics/architecture.md) |
 | Multiple entry points or variants, even changing one caller; patterns, ports or adapters | [Abstraction](topics/abstraction.md) |
 | Background jobs, state ownership, transitions, ordering, restore/replay, complex configuration or shared fields and their values, writers or readers | [State modeling](topics/state-modeling.md) |
 | Writes that can fail or need verification, external effects, error handling, retries, recovery, subscriptions or fallbacks | [Failure semantics](topics/failure-semantics.md) |
@@ -25,6 +25,16 @@
 For example, designing a background service with multiple triggers and external writes needs scope, architecture, abstraction, state and failure guidance together. A wording correction alone needs none of these.
 
 Only for a new product, MVP or major feature with uncertain demand, value or adoption, also apply [Before You Build](../../generated/before-you-build/SKILL.md) directly or with a product manager. Keep established requirements. Investigate technical unknowns through code, data and contracts first.
+
+## Tests and bug fixes
+
+Test observable results and side effects, not private calls. Tests should catch broken behavior and survive refactors that preserve it. Never weaken an assertion to hide a bug.
+
+For every bug fix:
+
+1. Reuse a test that reproduces the bug or add a focused unit test, even if it is the project's first. If the bug only appears across components, test the smallest interaction that exposes it.
+2. Run the test before changing the implementation. If it passes or fails for an unrelated reason, check the reproduction first.
+3. Once it fails for the reported reason, fix the bug and rerun the same test to confirm it passes. Keep it as a regression test. If either run is blocked, say which one and why.
 
 ## Apply and verify
 

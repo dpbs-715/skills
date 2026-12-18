@@ -30,6 +30,10 @@ problem-solving rules. It uses `dcr` for diff reviews and the role-only
 Reading that guidance requires no database connection. The `apifox` and `psql`
 skills retain their own triggers and project access requirements.
 
+Both engineering roles can use [performance](../skills/performance/SKILL.md)
+on demand for measured slowdowns, resource diagnosis and benchmarking.
+It does not add a benchmark to routine edits or authorize remote access.
+
 Keep role selection criteria and useful exclusions in `agent.json`'s
 `description`; automatic routing reads them from the generated index.
 
@@ -106,13 +110,24 @@ explicit role configuration paths. See [Rendering and linking](linking.md).
 
 ## Teams
 
-The [team-workflow skill](../skills/team-workflow/SKILL.md) forms an ad hoc team
-for user-requested collaboration or for delegation requested by the routing
-rules. Direct use of a role does not require it. It binds each subagent to an
-installed role or passes the role's instructions, rules, and skill paths to a
-generic subagent, checks prerequisite outputs before dependent work, verifies
-the combined result, and reports each subagent's role, work, deliverables,
-checks, and status.
+The [team-workflow skill](../skills/team-workflow/SKILL.md) supports four modes.
+Use `/team-workflow` with a task or describe the collaboration in plain language.
+These are modes of one skill, not separate commands.
+
+| Mode | Example | Lead's check |
+| --- | --- | --- |
+| [Collaboration](../skills/team-workflow/references/collaboration.md) | Coordinate the API and web changes. | Check the shared contract and integrated behavior. |
+| [Arena](../skills/team-workflow/references/arena.md) | Have three agents independently design the scheduler. | Compare proposals against the same constraints. |
+| [Swarm](../skills/team-workflow/references/swarm.md) | Split a permission audit across all modules. | Account for every slice, including gaps. |
+| [Interrogate](../skills/team-workflow/references/interrogate.md) | Challenge this design for duplicate writes and lost acknowledgments. | Validate counterexamples against evidence. |
+
+Routing may **propose** a team. Before launching, agree on the mode, subagent
+count (excluding the lead), assignments and models in one exchange. A complete,
+authorized request is sufficient. Direct work needs no team prompt. Model
+choices apply only to this task. Pi and Codex capabilities depend on the tools
+available in the active session; do not silently substitute an unsupported model.
+This policy guides agents, not a runtime permission check. The lead evaluates
+results without an extra judge and reports failures and incomplete coverage.
 
 ### Team Templates
 

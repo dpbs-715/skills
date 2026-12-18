@@ -3,10 +3,9 @@
 .DS_Store
 /node_modules/
 /meta.ts
-/knowledge/INDEX.md
-/knowledge/INDEX.md.lock
-/knowledge/.*.tmp
-/knowledge/notes/
+# Private Obsidian vault (including plugins, attachments and future folders)
+/knowledge/*
+!/knowledge/.gitkeep
 # Generated from source skills by `pnpm skills link` or `pnpm skills sync`
 /generated/
 /local/

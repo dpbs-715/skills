@@ -1,0 +1,14 @@
+[
+  { "query": "/team-workflow 让前后端分别负责接口和页面。", "should_trigger": true },
+  { "query": "$team-workflow Arena: have three agents independently design a scheduler.", "should_trigger": true },
+  { "query": "让几个 Agent 各自给一个方案，你来选最适合的。", "should_trigger": true },
+  { "query": "分几个 Agent 并行检查所有业务模块有没有重复提交，汇总遗漏。", "should_trigger": true },
+  { "query": "找两位没写过这段代码的 Agent 从不同角度挑毛病，不要修改。", "should_trigger": true },
+  { "query": "Have one uninvolved agent verify the retry fix independently.", "should_trigger": true },
+  { "query": "请你自己对比这三个架构方案，不要调用其他 Agent。", "should_trigger": false },
+  { "query": "Review the staged diff for regressions.", "should_trigger": false },
+  { "query": "按后端工程师的规则帮我解释这个方法，直接回答。", "should_trigger": false },
+  { "query": "在页面上增加一个名为 Arena 的标签。", "should_trigger": false },
+  { "query": "How does Docker Swarm schedule a service?", "should_trigger": false },
+  { "query": "Implement parallel requests to fetch product details.", "should_trigger": false }
+]

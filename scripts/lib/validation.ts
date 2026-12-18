@@ -182,7 +182,7 @@ async function validateLocalSkillSources(
         issues,
         'missing-document-source',
         source.source,
-        `Missing configured document source: ${source.source}. ${source.source === 'knowledge/INDEX.md' ? 'Run pnpm skills note reindex, then pnpm skills link.' : 'Restore the source or correct its registration.'}`,
+        `Missing configured document source: ${source.source}. Restore the source or correct its registration.`,
       )
       continue
     }

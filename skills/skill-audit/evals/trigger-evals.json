@@ -1,0 +1,14 @@
+[
+  { "query": "/skill-audit", "should_trigger": true },
+  { "query": "$skill-audit engineering-rules", "should_trigger": true },
+  { "query": "/skill-audit submit，重点检查它调用的其他技能是否有冲突。", "should_trigger": true },
+  { "query": "检查一下 skills 仓库里哪些规则重复，哪些可以精简，先给建议。", "should_trigger": true },
+  { "query": "Audit the frontend and backend role instructions for duplicated responsibilities and unnecessary loading.", "should_trigger": true },
+  { "query": "帮我审计 commit 和 cpush 的触发条件，看看有没有误触发。", "should_trigger": true },
+  { "query": "Review the staged diff for regressions.", "should_trigger": false },
+  { "query": "复盘本次对话，提炼下次可以复用的经验。", "should_trigger": false },
+  { "query": "查一下 Pi 装了哪些技能。", "should_trigger": false },
+  { "query": "Run a dependency security audit for this business project.", "should_trigger": false },
+  { "query": "Explain how /skill-audit works without running it.", "should_trigger": false },
+  { "query": "把本地修改提交并推送。", "should_trigger": false }
+]

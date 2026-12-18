@@ -1,0 +1,6 @@
+[
+  { "query": "/project-knowledge 初始化当前项目功能地图。", "should_trigger": true },
+  { "query": "更新项目现有的部署知识和功能地图。", "should_trigger": true },
+  { "query": "收藏一篇有关库存管理的文章。", "should_trigger": false },
+  { "query": "只列出本地 Git 分支。", "should_trigger": false }
+]

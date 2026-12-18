@@ -28,6 +28,8 @@ export function legacyOverrides(legacy: LegacyMeta, shared: SharedMeta, manifest
   // Older complete catalogs predate document-owned short entries. Keep their short delivery.
   const sources = legacy.localSkillSources.map(source => {
     const current = shared.localSkillSources.find(item => item.name === source.name)
+    // Never republish an old private note index as a globally installed skill.
+    if (source.kind === 'document' && source.source === 'knowledge/INDEX.md' && current?.name === 'personal-knowledge') return current
     return source.kind === 'document' && !source.entry && current?.kind === 'document' && current.entry
       ? { ...source, entry: current.entry } : source
   }).filter(source => !equal(source, old.localSkillSources.find(item => item.name === source.name)))

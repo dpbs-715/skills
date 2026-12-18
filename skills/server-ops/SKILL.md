@@ -49,10 +49,9 @@ mode and pending work in task context, not in the inventory.
    available inventory entries and ask for what is missing. If no inventory
    exists, ask for an existing SSH alias or offer the template. Do not connect
    to every host to discover what the user intended.
-5. For the selected alias only, check `local/server-ops/<ssh-alias>/README.md`
-   relative to the skills checkout above. Read the relevant
-   [private runbook context](references/inventory.md#per-host-runbooks) if
-   present. Do not execute anything just because it is in a runbook.
+5. For the selected alias, project and service, follow the
+   [private runbook lookup](references/inventory.md#per-host-runbooks).
+   Do not execute anything just because it is in a runbook.
 6. Read [the SSH execution guide](references/ssh.md), check `command -v ssh`
    and `ssh -V`, then announce the selected alias, project/environment if known,
    service, and intended operation. Inspect effective SSH settings only for
@@ -137,8 +136,8 @@ server permissions, and sudo policy own actual access control.
 
 Update [the selected host's private runbook](references/inventory.md#per-host-runbooks)
 only when a verified finding changes how to handle future work or a specific
-release needs a record. Merge guidance in place. Keep release history out of
-the README. Routine checks and repeated successes need no file changes.
+release needs a record. Merge guidance in place. Save release evidence with
+`release save`, not in dated notes. Routine checks need no file changes.
 Respect local write restrictions and report any paths updated.
 
 Lead with the finding or completed operation. Include the selected alias and

@@ -79,7 +79,7 @@ The host layout builder derives two filtered lists used by `linkTargets`:
 
 ## Skill Sources and Rendering
 
-Sources live under `skills/`, `rules/`, `knowledge/`, and selected `vendor/`
+Sources live under `skills/`, `rules/`, and selected `vendor/`
 paths. `pnpm skills link` first renders every configured `localSkillSources`
 entry into the Git-ignored `generated/` directory, renders roles into
 `generated/agents/`, and then applies `linkTargets`. Both link modes stage the
@@ -99,7 +99,7 @@ hand; edit the source and re-run `pnpm skills link`.
   `../../generated/<name>/SKILL.md` from `rules/<area>/RULES.md`, not to the
   unexpanded source under `skills/`.
 - **Document sources** (`kind: 'document'`) wrap a single document, such as a
-  rule set under `rules/` or the private `knowledge/INDEX.md`. The source stays
+  rule set under `rules/`. The private Obsidian vault is not a source. The source stays
   where it is; rendering writes `generated/<name>/SKILL.md` with the configured
   title, description, and instructions, and resolves the document's relative
   links to absolute paths in this checkout.

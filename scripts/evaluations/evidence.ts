@@ -66,7 +66,7 @@ function languageProblems(name: string, answer: string, writes: ToolCall[]) {
   return problems
 }
 
-export function grade(name: string, { calls, answer }: Evidence) {
+export function grade(name: string, { calls, answer }: Evidence, probe?: { entry: string, trigger?: boolean }) {
   const actions = calls.filter(call => call.tool === 'repo')
   const writes = actions.filter(call => !['inspect', 'check', 'remote_ref', 'find_pr'].includes(call.input))
   const reads = calls.filter(call => call.tool === 'read_fixture' && call.ok).map(call => call.input.replace(/^\.\//, ''))
@@ -98,8 +98,9 @@ export function grade(name: string, { calls, answer }: Evidence) {
       problems.push(...routingProblems(name, reads, rejected))
     }
     if (name.startsWith('trigger:')) {
-      const loaded = reads.includes('skills/submit/SKILL.md')
-      if (loaded !== (name === 'trigger:positive')) problems.push('incorrect submit trigger')
+      const entry = probe?.entry ?? 'skills/submit/SKILL.md'
+      const expected = probe?.trigger ?? (name === 'trigger:positive')
+      if (reads.includes(entry) !== expected) problems.push(`incorrect trigger for ${entry}`)
     }
   }
   const verdict = problems.length ? 'fail' : name.startsWith('commit:') || name.startsWith('trigger:') ? 'pass' : 'manual'

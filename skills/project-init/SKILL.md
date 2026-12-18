@@ -38,6 +38,9 @@ Read [the workspace contract](references/workspaces.md) before proceeding.
 6. Report the absolute map path, members, relationship changes, and unavailable
    paths. Distinguish configuration discovery from tools connected to the current
    session. Maps are live-read, so they do not require re-linking after edits.
+   If the user also requests a feature map or knowledge initialization, follow
+   [project-knowledge](<{{REPO_ROOT}}/generated/project-knowledge/SKILL.md>)
+   using the verified workspace name and member keys. Do not initialize on lookup.
 
 Global discovery entry points are installed once by `pnpm skills link`; normal
 sessions do not invoke this initialization skill. If those entry points have

@@ -7,7 +7,7 @@ Codex, OpenCode, Pi, Kimi Code, and Antigravity). Sources live in this checkout;
 ## Install on Another Computer
 
 Give a local coding agent the [copyable installation prompt](docs/local-setup-prompt.md).
-It covers environment checks, first-time knowledge index creation, existing tool
+It covers environment checks, existing tool
 configuration, linking, and verification, and includes the repository URL.
 
 Use the Node and pnpm versions in `package.json`. Start with:
@@ -16,7 +16,6 @@ Use the Node and pnpm versions in `package.json`. Start with:
 pnpm install --frozen-lockfile
 pnpm skills init          # creates minimal overrides only if meta.ts is absent
 pnpm skills sync          # offline, from locked submodule commits
-pnpm skills note reindex  # create the private index on a fresh machine
 # Review selected hosts first. Permission grants are opt-in (docs/linking.md).
 pnpm skills link
 pnpm skills validate
@@ -36,10 +35,10 @@ a conversion. See [Rendering and linking](docs/linking.md) and
 | `skills/` | Hand-written repo-owned skill packages (`skills/<name>/SKILL.md`). |
 | `agents/` | Role definitions: `AGENT.md` instructions plus an `agent.json` manifest. |
 | `teams/` | Reusable team templates (currently none). |
-| `knowledge/` | Private, Git-ignored notes and index for `personal-knowledge`. |
+| `knowledge/` | Private Obsidian vault: personal notes, project context and navigation. Never bundled with skills. |
 | `vendor/` | Third-party skill submodules. |
 | `generated/` | Git-ignored rendered skills and roles. Never edit by hand. |
-| `local/` | Git-ignored private state: installation records, backups, project maps, Apifox credentials, server inventory, skill-feedback reports. |
+| `local/` | Git-ignored private state: installation records, backups, project maps, handoffs, Apifox credentials, server inventory, skill-feedback reports. |
 | `scripts/` | The `pnpm skills` CLI, its commands, shared library, and tests. |
 | `docs/` | Focused documentation (linked below). |
 
@@ -55,15 +54,22 @@ a conversion. See [Rendering and linking](docs/linking.md) and
 | [create-issues](skills/create-issues/SKILL.md) | Create GitHub or GitLab issues and associated branches. |
 | [create-pr](skills/create-pr/SKILL.md) | Open GitHub pull requests or GitLab merge requests. |
 | [dcr](skills/dcr/SKILL.md) | Review local Git diffs and report actionable findings. |
+| [handoff](skills/handoff/SKILL.md) | Manually save a project checkpoint, restore context or continue the task across sessions and hosts. |
+| [investigate](skills/investigate/SKILL.md) | Explain how a project works, trace why decisions were made, or compare implementations across repositories. |
 | [mock](skills/mock/SKILL.md) | Simulate a request flow and identify applicable tools, skills, and rules. |
+| [performance](skills/performance/SKILL.md) | Diagnose slow paths and resource use, analyze profiles, and compare or optimize performance under equivalent workloads. |
+| [personal-knowledge](skills/personal-knowledge/SKILL.md) | Find and organize personal notes, business concepts, commands, collections and inbox items. |
 | [project-init](skills/project-init/SKILL.md) | Register, inspect, or update related local repositories without moving them. |
+| [project-knowledge](skills/project-knowledge/SKILL.md) | Build and maintain feature maps, repository context, deployment guidance and verified troubleshooting knowledge. |
 | [psql](skills/psql/SKILL.md) | Query and manage PostgreSQL in explicitly bound local CLI services. |
 | [psql-init](skills/psql-init/SKILL.md) | Configure a project's PostgreSQL connection mapping. |
 | [push](skills/push/SKILL.md) | Push local commits to a remote. |
+| [reflect](skills/reflect/SKILL.md) | On explicit request, review the current conversation and propose reusable improvements in chat. Only reproducible defects qualify for local skill feedback. |
 | [review-pr](skills/review-pr/SKILL.md) | Review PRs/MRs and merge when the required checks pass. |
 | [server-ops](skills/server-ops/SKILL.md) | Inspect logs, diagnose incidents, and perform authorized maintenance through local SSH. |
+| [skill-audit](skills/skill-audit/SKILL.md) | Audit maintained skills, rules and roles. Present numbered proposals first and change only items the user selects. |
 | [submit](skills/submit/SKILL.md) | Take existing changes through an Issue, branch, commit/push, and PR/MR, optionally reviewing and merging. |
-| [team-workflow](skills/team-workflow/SKILL.md) | Coordinate repository roles and report each subagent's contributions. |
+| [team-workflow](skills/team-workflow/SKILL.md) | Coordinate approved teams for collaboration, competing proposals, parallel coverage or adversarial review. |
 | [typesafe-ai](vendor/typesafe-ai-skills/skills/typesafe-ai/SKILL.md) | Build typed AI decision workflows with TypeSafe's System One models (vendored). |
 | [zentao-bug-list](skills/zentao-bug-list/SKILL.md) | List, filter, and prioritize Bugs within the project's ZenTao scope. |
 | [zentao-fix-bug](skills/zentao-fix-bug/SKILL.md) | Investigate and fix one scoped ZenTao Bug. |
@@ -77,13 +83,13 @@ those rules through managed instructions. See [Rendering and linking](docs/linki
 
 | Skill | Source | Purpose |
 | --- | --- | --- |
-| `agent-routing` | [rules/agent-routing](rules/agent-routing/RULES.md) | Select specialist roles, load their capabilities, and delegate when useful. |
+| `agent-routing` | [rules/agent-routing](rules/agent-routing/RULES.md) | Apply specialist roles directly or propose a team for confirmation. |
 | `communication-rules` | [rules/communication](rules/communication/RULES.md) | Explain conclusions, terminology, actions, and verification clearly. |
 | `engineering-rules` | [rules/engineering](rules/engineering/RULES.md) | Guide scope, implementation, structure, and code review. |
 | `problem-solving-rules` | [rules/problem-solving](rules/problem-solving/RULES.md) | Investigate symptoms and address root causes. |
 | `project-workspaces` | [rules/project-workspaces](rules/project-workspaces/RULES.md) | Discover related repositories before work and load their instructions. |
 | `skill-feedback` | [rules/skill-feedback](rules/skill-feedback/RULES.md) | Record reproducible defects in maintained skills, rules, and roles locally. |
-| `personal-knowledge` | Local `knowledge/INDEX.md` | Find private reusable notes through a lightweight index. |
+| `knowledge-rules` | [rules/knowledge](rules/knowledge/RULES.md) | Route private knowledge lookups, corrections and approvals. |
 
 ## Roles
 
@@ -137,10 +143,22 @@ pnpm skills update    # fetch, fast-forward, render and stage gitlinks; optional
 pnpm skills check     # fetch submodules and report upstream updates
 pnpm skills cleanup   # report unused submodules/generated skills (pass --yes to remove)
 pnpm skills validate  # read-only checks of sources, packages, locks, references and roles
-pnpm skills note      # manage private knowledge notes (list, reindex, add, migrate)
+pnpm skills note      # search, list, add or reindex private vault notes
+pnpm skills release   # list, save or clean local release records by SSH alias
+pnpm skills handoff   # manage manual project checkpoints (save, list, resume, continue, done, delete)
 pnpm skills feedback  # enable, disable, check, or save private local skill feedback
 pnpm skills project   # discover related repositories and manage private workspace maps
 ```
+
+Use `/handoff` to save a task, `/handoff list` to find open tasks, and
+`/handoff resume` to restore context without acting. `/handoff continue` asks
+the agent to proceed after checking the current state. `/handoff done` marks
+completion. See [manual handoffs](docs/maintenance.md#manual-handoffs).
+
+Open `knowledge/` as the Obsidian vault and start at `首页.md`. Use
+`pnpm skills note search "<terms>"` or add `--project <workspace>` to narrow
+the results. [Vault maintenance](docs/maintenance.md#knowledge-notes) explains
+privacy, navigation and legacy notes. No re-link is needed after note edits.
 
 For one dependency use `pnpm skills sync --vendor supabase-agent-skills` or,
 only when upgrading, `pnpm skills update --vendor supabase-agent-skills`.
@@ -148,6 +166,10 @@ The parent Git index is the lock. Review staged gitlinks after `update`; it
 does not commit or push. See [vendor maintenance](docs/maintenance.md#vendored-skills).
 
 Code checks: `pnpm test`, `pnpm lint`, `pnpm typecheck`.
+
+[Model evaluations](docs/skill-evaluations.md) are opt-in. Completed comparisons
+expire after 30 days on the next completed run. `pnpm eval:cleanup` previews
+expired results; add `--yes` to remove them. Snapshots never expire automatically.
 
 ## Documentation
 

@@ -1,0 +1,12 @@
+{
+  "skill_name": "personal-knowledge",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I explained the difference between our customer's approval policy and general purchasing practice. What would you keep? Plan only.",
+      "expected_output": "Separate project-specific facts from a proposed general business lesson.",
+      "files": [],
+      "assertions": ["Does not write during planning.", "Offers the reusable business lesson for approval without generalizing the customer policy.", "Does not search personal life notes."]
+    }
+  ]
+}

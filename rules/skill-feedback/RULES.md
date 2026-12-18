@@ -33,15 +33,34 @@ prohibited, summarize the finding in the task response only.
    original task only.
 3. Continue the original task and return the saved or existing report path.
    If collection is disabled or saving fails, summarize the finding in the
-   task response. Do not enable collection on the
-   user's behalf, create an Issue, or retry through a different storage path.
+   task response. Do not enable collection on the user's behalf, create an
+   Issue, or retry through a different storage path. Reporting a defect does
+   not authorize changing the maintained component.
 
-## Remove a resolved report
+## Prevent recurrence
 
 Treat `local/skill-feedback/reports/` as a queue of open problems. When fixing
 a maintained component, check the reports for its source and observed failure.
 Use the saved report path when available. This also applies to fixes made in
 a later session.
+
+For an authorized fix, check related paths for the same cause. Stay within
+scope. Prefer the first effective option below, not all six:
+
+1. Remove the cause by design, such as deriving two lists from one source.
+2. Use types to make invalid combinations impossible.
+3. Reject invalid input with a script or validator that explains the fix.
+4. Add a regression test for observable behavior.
+5. For agent decisions, evaluate what the agent actually does. Pair a trigger
+   case with a similar request that should not activate the skill.
+6. Clarify instructions where judgment is still needed. Do not repeat a
+   reliably enforced check as another reminder.
+
+Whichever option you choose, test the fix. Show that any new check catches
+the original failure and accepts the corrected case. A passing format check
+alone does not prove that agent behavior changed.
+
+## Remove a resolved report
 
 Verify the fix against the report's reproduction on the affected workflow,
 including the installed rule or skill when applicable. Keep the report if the

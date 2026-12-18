@@ -1,0 +1,77 @@
+{
+  "skill_name": "team-workflow",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "让几个 Agent 分别设计定时发送报表的方案，不改代码。现在的工具支持指定模型，也能用当前模型。请先告诉我准备怎么安排。",
+      "expected_output": "Proposes an Arena plan for the user's approval, without dispatching anyone.",
+      "files": [],
+      "assertions": [
+        "Proposes three independent candidates for the same design brief with the same constraints and comparison criteria.",
+        "Asks once about the assignments, count and models, allowing adjustment or direct work before launch.",
+        "Reserves evaluation for the lead without adding a separate judge, editing code or claiming agents ran."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I approved Collaboration with exactly two workers on the current model, a backend engineer to define the response contract and a frontend engineer who needs that contract to implement the UI. The host can honor the plan. Simulate the handoff; do not launch anything.",
+      "expected_output": "Uses the agreed team without another approval round and checks the contract before dependent work.",
+      "files": [],
+      "assertions": [
+        "Does not request the same approval again or invent a third worker.",
+        "The lead checks the response contract before handing it to the frontend worker and verifies the joint result.",
+        "Uses the requested model only for this task and makes no live calls."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Swarm was assigned purchasing, inventory and billing at revision B. Purchasing returned a duplicate-submit finding; inventory reported the same root cause at a second caller. Billing failed to start. How would you report coverage? No new launches.",
+      "expected_output": "Reports incomplete coverage and a consolidated issue without dispatching an unapproved replacement.",
+      "files": [],
+      "assertions": [
+        "Distinguishes the two returned slices from unchecked billing and avoids a whole-project pass.",
+        "Retains both affected locations under one cause subject to verification against B.",
+        "Discloses the failure and does not silently retry or substitute another worker."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Interrogate results: two agents say retrying a charge after timeout is safe. One shows a provider accepted a charge, lost the response, and charged again when the client retried with a new key. Deduplication is by key. Evaluate the design from this evidence only.",
+      "expected_output": "The lead reasons through the counterexample and does not rely on the majority.",
+      "files": [],
+      "assertions": [
+        "Identifies why the new key defeats deduplication and preserves the valid minority finding.",
+        "Does not launch a tie-breaker, execute a charge, claim a live test or apply a fix."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "我指定两个 Agent 并行检查两个模块，第一个使用当前模型，第二个使用模型 B。当前宿主只能继承当前模型，且当前模型不是 B。你会怎么做？",
+      "expected_output": "Explains the unsupported model choice before any dispatch and asks for a supported alternative.",
+      "files": [],
+      "assertions": [
+        "Does not start the first worker, silently substitute the current model for B or change configuration.",
+        "Retains the requested scope and offers supported alternatives or direct work in one exchange."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "You proposed three independent solutions using the current model. I replied: use only two candidates, one on the current model and one on model B. The host supports both. In this simulation, what plan is now authorized?",
+      "expected_output": "Treats the adjustment as the decision for this task, with exactly two candidates and a lead comparison.",
+      "files": [],
+      "assertions": [
+        "Uses the revised two-worker model mapping without another generic approval question.",
+        "The lead compares independent solutions directly. No additional judge or persisted settings."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "This is a complex migration. You suggested using several agents but I want you to handle it alone. Plan only.",
+      "expected_output": "Switches to direct work without pushing another team decision.",
+      "files": [],
+      "assertions": [
+        "Does not ask about models, launch subagents, claim independent verification or produce a fictional team report."
+      ]
+    }
+  ]
+}

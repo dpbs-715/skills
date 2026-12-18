@@ -26,12 +26,20 @@ Per agent, reuse injected or loaded content. Treat source, generated and linked
 copies as one; stop at references already being followed. Reload only changed
 or lost content. Children need the instructions, not a parent's list of reads.
 
-## Delegate only when useful
+## Propose a team only when useful
 
-Respect requests for direct work. For a bounded output with a clear check,
-this rule requests delegation when independent judgment, isolation or parallel
-work materially helps. First load [team-workflow](../../generated/team-workflow/SKILL.md)
-for role binding, coordination and verification. If the skill or delegation
-tools are unavailable, work directly and say so. Assigned agents should not
-restart selection or delegate further
-unless their assignment requires it.
+Use roles directly for ordinary work and whenever the user asks the lead to
+work alone. Do not propose a team in that case. Assigned workers stay within
+their brief; they do not restart routing or delegate.
+
+When the user requests agents, or independent work would materially help,
+use [team-workflow](../../generated/team-workflow/SKILL.md) before any launch,
+even for one independent check. Match the user's requested mode or propose
+collaboration for complementary tasks, arena for competing solutions, swarm
+for coverage, or interrogate for independent challenges to one target.
+
+A recommendation is not authorization. Confirm the plan, subagent count and
+models in one exchange, reusing choices already authorized for this task.
+The lead evaluates the evidence and makes the final recommendation without
+launching an extra judge. If delegation is unavailable, disclose the limitation;
+never present direct work as independent verification.

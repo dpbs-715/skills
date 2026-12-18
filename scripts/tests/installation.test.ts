@@ -22,7 +22,7 @@ test('clean offline install, re-link and cleanup use the complete shared catalog
   const env = { HOME: home, PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: '1', GIT_ALLOW_PROTOCOL: 'file', GIT_TERMINAL_PROMPT: '0' }
   for (const dir of [root, home, upstream]) await mkdir(dir)
   for (const dir of [root, upstream]) await exec('git', ['init', '-q', '-b', 'main'], { cwd: dir, env })
-  for (const path of ['agents', 'skills', 'rules', 'teams', 'scripts', 'package.json']) {
+  for (const path of ['agents', 'skills', 'rules', 'teams', 'scripts', 'docs', 'package.json']) {
     await cp(join(repoRoot(), path), join(root, path), { recursive: true, filter: path => path !== join(repoRoot(), 'scripts/tests') })
   }
   await symlink(join(repoRoot(), 'node_modules'), join(root, 'node_modules'), 'dir')
@@ -61,7 +61,7 @@ test('clean offline install, re-link and cleanup use the complete shared catalog
   await assert.rejects(cli('sync', '--vendor'), /Usage:/)
   await cli('sync')
   await cli('sync', '--vendor', 'fixtures')
-  await cli('note', 'reindex')
+  assert.equal(await pathExists(join(root, 'knowledge')), false)
   const instructions = join(home, '.codex/AGENTS.md')
   const body = (await readFile(join(root, 'rules/communication/RULES.md'), 'utf8')).trim()
   const old = `Personal instructions\n\n\n<!-- skills-managed:communication-rules:start -->\n${body}\n<!-- skills-managed:communication-rules:end -->\n`
@@ -75,11 +75,19 @@ test('clean offline install, re-link and cleanup use the complete shared catalog
   assert.doesNotMatch(await cli('link', '--adopt-matching-sections'), /^adopted:/m)
   assert.match(await cli('validate'), /Validation passed/)
   assert.deepEqual(await readdir(join(root, 'local')), ['installations'])
+  const personal = join(root, 'generated/personal-knowledge/SKILL.md')
+  const guide = await readFile(personal, 'utf8')
+  await cli('note', 'add', 'personal/tools/命令', '--summary', 'private-search-sentinel', '--alias', '查找命令')
+  assert.match(await cli('note', 'search', '查找命令', '--scope', 'personal'), /private-search-sentinel/)
+  assert.match(await cli('note', 'reindex'), /Indexed 1 note/)
+  assert.equal(await readFile(personal, 'utf8'), guide)
+  assert.doesNotMatch(guide, /private-search-sentinel|knowledge\/INDEX\.md/)
   const status = await cli('status')
   assert.match(status, /Host entries: [1-9]\d* verified/)
   assert.doesNotMatch(status, /untracked: .*AGENTS\.md/i)
   assert.match(status, /missing: .*external_directory/)
   await cli('link', '--permissions', 'add')
+  assert.equal(await readFile(personal, 'utf8'), guide)
   assert.match(await cli('status'), /Host entries: [1-9]\d* verified; 0 require review/)
   assert.deepEqual((await readdir(join(root, 'generated'))).sort(), [...sourceNames(shared), 'agents'].sort())
   const roles = (await readdir(join(root, 'agents'), { withFileTypes: true })).filter(entry => entry.isDirectory())

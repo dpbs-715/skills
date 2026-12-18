@@ -36,13 +36,13 @@ limited to the supplied diff.
 ## Review Execution
 
 Review directly by default, including changes implemented in the current session.
-When the user requests an independent review, or a specific risk warrants a
-second opinion, use an uninvolved reviewer if available. Honor requests to
-review directly. Give the reviewer the repository path, review target,
-requirements, known checks, and the question to answer. The reviewer applies
-this skill and returns evidence without editing files or delegating further.
-The lead agent verifies the findings and owns the complete review. If a
-requested independent review is unavailable, disclose the fallback.
+Honor direct review requests. If the user requests an independent review or
+an identified risk warrants proposing one, follow the Interrogate mode and
+pre-launch confirmation in [team-workflow](<{{REPO_ROOT}}/generated/team-workflow/SKILL.md>).
+Give the approved reviewer the repository path, target revision, requirements,
+known checks and question. Assigned reviewers apply this skill directly without
+editing files or delegating further. The lead verifies the findings and owns
+the review. If independent review is unavailable, disclose that limitation.
 
 ## Follow-up Reviews
 
@@ -67,10 +67,18 @@ Inspect affected files, nearby call sites, relevant tests, types, schemas,
 configuration, and data contracts as needed. Use search tools to trace renamed
 symbols, changed APIs, and behavior that crosses file boundaries.
 
-## Refactors And Workflow Changes
+## Check Changed Behavior
 
 Apply the matching [engineering rules]({{REPO_ROOT}}/rules/engineering/RULES.md)
-to the changed paths. Choose checks that fit the diff.
+to the changed paths. For shared contracts, trace the impact on consumers.
+When repository context is in scope, use relevant [feature maps](<{{REPO_ROOT}}/generated/project-knowledge/SKILL.md>)
+read-only to locate consumers. Confirm findings against the reviewed revision.
+
+Challenge the assumption that makes the change safe. Try a supported input or
+event sequence that could break it, and trace it through the actual guards.
+Run a focused check when safe, inexpensive and in scope. Otherwise cite the
+code path and distinguish it from a run. Drop cases the guards rule out;
+flag missing evidence as a gap, not a confirmed bug.
 
 - For a refactor, compare the stated goal with one concrete change to a rule.
   Trace who decides it before and after, including callers that still use the

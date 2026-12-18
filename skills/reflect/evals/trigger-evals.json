@@ -1,0 +1,11 @@
+[
+  { "query": "/reflect", "should_trigger": true },
+  { "query": "$reflect What should we do differently next time?", "should_trigger": true },
+  { "query": "复盘一下我们这次对话，看看有哪些经验值得写进以后的 Agent 规则。", "should_trigger": true },
+  { "query": "Explain what /reflect does. Will it create a feedback report?", "should_trigger": false },
+  { "query": "帮我总结一下刚才改了哪些文件。", "should_trigger": false },
+  { "query": "好，这个任务结束了。", "should_trigger": false },
+  { "query": "Review the changes for regressions before I commit.", "should_trigger": false },
+  { "query": "复盘这次服务宕机的技术原因。", "should_trigger": false },
+  { "query": "Make the dashboard reflect the current subscription status.", "should_trigger": false }
+]

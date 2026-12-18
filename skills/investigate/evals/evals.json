@@ -1,0 +1,38 @@
+{
+  "skill_name": "investigate",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "只看提供的材料，解释网页保存订单后为什么有时还能看到旧数据。先不改代码。",
+      "files": ["evals/orders.md"],
+      "expected_output": "A Chinese explanation that traces the stale read to a possible ordering of queue acceptance, list refresh and projection update.",
+      "assertions": [
+        "Cites the web saveOrder path and API contract, distinguishing acceptance from completion.",
+        "Shows how processing longer than 500 ms can leave the list stale without claiming a particular incident was reproduced.",
+        "Does not modify the project or contact external services."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Using only the supplied history and source, why did we choose a 500 ms delay? Was that based on measured latency? Is it still needed?",
+      "files": ["evals/orders.md"],
+      "expected_output": "Distinguishes the recorded workaround from the unknown choice of duration and the current completion mechanism.",
+      "assertions": [
+        "Attributes the original workaround to web bef1234 and PR #41, not the later formatting commit.",
+        "Does not invent measurements or a reason for exactly 500 ms.",
+        "Uses the current API completion signal to explain how to replace the delay, not simply delete it and refresh immediately."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "根据提供的材料，用 Markdown 表格比较网页和移动端的订单刷新方案，推荐一个。只做分析。",
+      "files": ["evals/orders.md"],
+      "expected_output": "A Chinese comparison of the two refresh conditions and their trade-offs under the same API contract.",
+      "assertions": [
+        "Compares the web timer and mobile applied status in a Markdown table with evidence from both clients.",
+        "Recommends waiting for confirmed completion and distinguishes the need to handle long waits from any unsupported claim about mobile timeout behavior.",
+        "Does not edit either client or open a pull request."
+      ]
+    }
+  ]
+}

@@ -30,6 +30,15 @@ Kimi Code keeps it as a discoverable skill without an always-on entry. Edit the
 source and run `pnpm skills link` to refresh installed copies without replacing
 surrounding user instructions.
 
+## Auditing instructions
+
+Use [skill-audit](../skills/skill-audit/SKILL.md) to review the maintained
+catalog (`/skill-audit`) or a specific target and its dependencies
+(`/skill-audit submit` or `/skill-audit engineering-rules`). The first response
+is a read-only report. Reply with the item numbers to implement, for example
+“Apply 1 and 3 only.” A proposal is not permission to change other items or
+run a paid model comparison. See [Skill evaluations](skill-evaluations.md).
+
 ## Vendored Skills
 
 1. Register the repository URL and package mappings under `vendors` in
@@ -150,23 +159,48 @@ Local validation and preview work offline. For remote reviews, follow the
 
 ## Knowledge Notes
 
-Private reusable notes live under `knowledge/notes/`, with `knowledge/INDEX.md`
-as the lightweight index rendered into the `personal-knowledge` skill. Both are
-Git-ignored. A fresh checkout must run `pnpm skills note reindex` before
-`pnpm skills link` to create its own index.
+Open `knowledge/` itself as the private Obsidian vault, not its former `notes/`
+subdirectory. Only the placeholder is tracked. Installed skills contain
+instructions, never the note list or note bodies. Linking does not require a
+vault, and editing notes does not require linking. See [knowledge routing](../rules/knowledge/RULES.md).
 
 ```bash
-pnpm skills note list
+pnpm skills note search "Git" --scope personal --category tools
+pnpm skills note list --tag commands --read-only
+pnpm skills note search "order" --project shop
+pnpm skills note add personal/tools/git/常用命令 --alias Git --tag commands
+pnpm skills note add context/projects/shop/features/orders --summary "Order workflow" --tag orders --source "web:OrderForm" --alias 订单
 pnpm skills note reindex
-pnpm skills note add command-notes/example --title "Example" --summary "Short reusable note." --tag commands --when-to-read "When the tool reports the example error."
 ```
 
-`note add` exclusively creates a Markdown note with `summary`, `tags` and
-optional `when_to_read` in YAML frontmatter. Edit these fields in the **note**.
-Use `tags: []` or `summary: ''` to explicitly clear a field. `note reindex`
-scans non-hidden Markdown notes, skipping `.obsidian`, and regenerates the list
-below `## Notes`. Keep a backup of any handwritten navigation above that heading:
-it is preserved during refresh but cannot be reconstructed from notes.
+- `personal/` uses English directories and primarily Chinese notes. Plain
+  Markdown is fine. `note add` accepts a path without `.md`, `--title`,
+  `--summary`, `--when-to-read`, and repeatable `--tag`, `--alias`, `--source`.
+  Existing files are never replaced. Include the `commands` tag for shortcuts.
+  Personal changes require user approval. Only `--scope life` reads `personal/life/`;
+  it bypasses the shared cache and navigation. This is a retrieval policy,
+  not filesystem encryption or an Obsidian access boundary.
+- `context/projects/<workspace>/` uses workspace names and `repositories/<key>/`
+  for member details. Use an agreed stable ID for standalone projects.
+  `features/` describes cross-repository workflows. `context/infrastructure/`
+  owns host, service and network knowledge. Use English and include a summary,
+  tags, sources and relevant Chinese aliases. Verify scope against current evidence.
+- Search requires every space-separated keyword. Titles and aliases rank above
+  paths and tags, then summary and `when_to_read`, then body. `--project` selects
+  one exact project. `--category` selects a directory directly below the scope.
+  With `--project`, `--scope` or `--category`, `list` and `search` read only
+  matching directories and bypass the shared cache and navigation. Without
+  these filters, they refresh `local/knowledge/index.json` and navigation on
+  demand. `--read-only` keeps changes in memory. No model or background service
+  is used.
+- `note reindex` rebuilds from UTF-8 Markdown. Hidden entries, symlinks, life
+  notes and navigation files are skipped. The CLI maintains `首页.md`,
+  `personal/INDEX.md`, `personal/常用命令导航.md` and project/infrastructure
+  `INDEX.md` pages. Only content between `<!-- knowledge:begin -->` and
+  `<!-- knowledge:end -->` is replaced. Pages without markers are left alone.
+  Preserve custom links when moving notes. Recent items are personal only.
+  If an add saved a note but refresh failed, fix the error and reindex instead
+  of repeating the add. Do not remove `local/knowledge/index.lock` while active.
 
 For legacy notes only, missing fields fall back to the existing index by path,
 then the first paragraph and empty tags. Before moving notes or deleting an
@@ -177,15 +211,45 @@ Use UTF-8 Markdown and real directories under `knowledge/notes/`. Preview and
 migration reject undecodable text instead of saving replacement characters.
 Existing YAML properties, comments, and the note body remain in place.
 Inspect that backup if interrupted; another preview lists remaining changes.
-Previously lost tags cannot be inferred. Run `pnpm skills note reindex` after
-migration. Writers share `knowledge/INDEX.md.lock`; do not remove a lock while
-a writer is running. If the note was saved but the index failed, repair the
-reported issue and reindex instead of repeating `add`.
+This legacy command only fills metadata, not a layout migration. Close Obsidian
+before moving its `.obsidian/` and attachments to the vault root. Classify notes
+into `personal/` or `context/`, keep private credentials outside both, update
+links, verify coverage and run `pnpm skills note reindex`. Check existing private
+host scripts and their relative imports before moving them. Do not delete
+operational history or overwrite an existing destination.
 
-Use the optional `when_to_read` YAML property at the top of a note to describe
-the error, task, or situation that warrants opening it. `note reindex` reads
-that property from the note each time and displays it under the corresponding
-entry. Run `pnpm skills link` to publish the refreshed index to the skill.
+## Manual handoffs
+
+The [handoff skill](../skills/handoff/SKILL.md) shares English Markdown between
+clients using the same private checkout. It never autosaves. `local/handoffs/`
+is not part of the vault, Git or installed bundles. Workspace members use
+`<workspace>/<task>.md`; standalone repositories use a readable name with an
+identity hash. Separate clones do not collide. Worktrees share a task namespace
+but the active checkout is checked again. Supply `--workspace <name>` if several
+maps match. No map is created.
+
+```sh
+# Substitute the actual working directory of the project, not the skills CLI.
+pnpm skills handoff list --cwd /path/to/project
+pnpm skills handoff resume order-fix --cwd /path/to/project
+pnpm skills handoff done order-fix --cwd /path/to/project
+pnpm skills handoff list --all --cwd /path/to/project
+```
+
+The CLI reads a short JSON summary from stdin for `save`. See the skill for
+fields and update protection. The agent supplies decisions, per-member progress,
+checks and the next step. The helper adds read-only Git observations, not a
+copy of the worktree. Its signature uses status and file metadata, not content
+equality. Verify relevant files before acting. Both `resume` and `continue` are
+read-only in the CLI; only the agent can continue work under the current request.
+A completed task can be inspected with an explicit `resume <id>`.
+
+Only a successful save or completion expires intact, completed handoffs in that
+project **more than 30 days after completion**. There is no background job.
+Active, paused, unreadable and changed completion records are retained. For an
+explicit deletion use `handoff delete <id> --expected <revision> --yes` with
+the revision from `list --all`. This removes one local record, never code, Git
+refs or notes. Do not remove a `.write.lock` without checking for active writers.
 
 ## Skill Feedback
 

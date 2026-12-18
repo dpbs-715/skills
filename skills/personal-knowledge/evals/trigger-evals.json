@@ -1,0 +1,6 @@
+[
+  { "query": "把这篇技术文章加入我的收藏。", "should_trigger": true },
+  { "query": "查一下我保存的 Git 命令。", "should_trigger": true },
+  { "query": "初始化项目功能地图。", "should_trigger": false },
+  { "query": "修复登录接口，不要读取私人笔记。", "should_trigger": false }
+]
