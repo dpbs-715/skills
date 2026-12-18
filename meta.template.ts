@@ -31,7 +31,6 @@ export const localSkillSources = [
   directory('apifox-init'),
   directory('team-workflow'),
   directory('before-you-build'),
-  directory('create-page-desc'),
   directory('create-issues'),
   directory('create-pr'),
   directory('cpush'),

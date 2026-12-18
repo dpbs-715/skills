@@ -5,9 +5,7 @@
     "rules/engineering/RULES.md",
     "rules/problem-solving/RULES.md"
   ],
-  "skills": [
-    "create-page-desc"
-  ],
+  "skills": [],
   "agentOnlySkills": [
     "before-you-build"
   ]

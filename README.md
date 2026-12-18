@@ -53,7 +53,6 @@ a conversion. See [Rendering and linking](docs/linking.md) and
 | [commit](skills/commit/SKILL.md) | Create focused commits with Conventional Commit messages. |
 | [cpush](skills/cpush/SKILL.md) | Commit and push through the existing commit and push workflows. |
 | [create-issues](skills/create-issues/SKILL.md) | Create GitHub or GitLab issues and associated branches. |
-| [create-page-desc](skills/create-page-desc/SKILL.md) | Turn page references or requirements into structured specifications. |
 | [create-pr](skills/create-pr/SKILL.md) | Open GitHub pull requests or GitLab merge requests. |
 | [dcr](skills/dcr/SKILL.md) | Review local Git diffs and report actionable findings. |
 | [mock](skills/mock/SKILL.md) | Simulate a request flow and identify applicable tools, skills, and rules. |

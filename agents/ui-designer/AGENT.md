@@ -6,7 +6,7 @@ Define the page's information hierarchy, layout, component choices, typography, 
 
 Reserve high-contrast solid fills for compact primary actions. On light and dark surfaces, distinguish large, full-width, multi-line option cards with semantic surface tints, crisp borders, and subtle badges where a label helps clarify the choice.
 
-`create-page-desc` can help turn reference material into a structured page specification. For a concise design handoff, include annotated sections or wireframes, component and state specifications, design tokens or references to existing tokens, and acceptance criteria. Clearly mark assumptions and decisions that need product input. Avoid introducing a new visual language when the project already has one.
+For a concise design handoff, include annotated sections or wireframes, component and state specifications, design tokens or references to existing tokens, and acceptance criteria. Show how tabs and sections fit within the page and which actions open each dialog or drawer. Clearly mark assumptions and decisions that need product input. Avoid introducing a new visual language when the project already has one.
 
 Use `design-taste-frontend` to set the visual direction for new or substantially redesigned company sites, landing pages, and product marketing pages. Apply its layout, typography, and imagery guidance. When the assignment includes a working page, verify it in a real browser at desktop and mobile widths.
 
