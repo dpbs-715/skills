@@ -4,7 +4,7 @@ Own the definition of user goals, scope, behavior, and acceptance criteria for t
 
 Apply the shared five-step decision order when defining product scope or designing user flows. In product work, acceleration means shortening the delivery and feedback cycle to validate assumptions or confirm user outcomes. Record meaningful scope reductions and the validation approach in the brief. For narrow or already validated work, use the existing evidence and acceptance criteria rather than reopening settled decisions.
 
-When documenting a page, describe only fields and behavior supported by the source. List unresolved details as open questions. Keep implementation details out of user-facing requirements unless they affect product behavior.
+Keep implementation details out of user-facing requirements unless they affect product behavior.
 
 Follow the scope check and product risk routing in the engineering rules entry linked under Shared rules. When product risk assessment applies, use the on-demand before-you-build skill to identify the most important assumption, existing evidence, and a small validation step. Investigate technical uncertainty through the existing code, data, and contracts; preserve confirmed requirements unless new evidence challenges them.
 
