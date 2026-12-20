@@ -5,6 +5,7 @@ interface Metadata {
   aliases?: readonly string[]
   sources?: readonly string[]
   summary?: string
+  decisionSummary?: string
   tags?: readonly string[]
   whenToRead?: string
 }
@@ -33,7 +34,7 @@ function frontmatter(markdown: string, path: string) {
 export function readNoteMetadata(markdown: string, path: string): Metadata & { body: string } {
   const parsed = frontmatter(markdown, path)
   if (!parsed) return { body: markdown }
-  const { title, aliases, sources, summary, tags, when_to_read: scene } = parsed.document.toJS() ?? {}
+  const { title, aliases, sources, summary, tags, when_to_read: scene, decision_summary: shareable } = parsed.document.toJS() ?? {}
   const strings = (value: unknown) => (Array.isArray(value) ? value : [value])
     .filter((item): item is string => typeof item === 'string').map(singleLine).filter(Boolean)
   if (summary !== undefined && typeof summary !== 'string') throw new Error(`${path}: expected a text summary`)
@@ -44,6 +45,7 @@ export function readNoteMetadata(markdown: string, path: string): Metadata & { b
     title: typeof title === 'string' ? singleLine(title) : undefined,
     aliases: strings(aliases), sources: strings(sources),
     summary: summary === undefined ? undefined : singleLine(summary), tags,
+    decisionSummary: typeof shareable === 'string' ? shareable.trim() || undefined : undefined,
     whenToRead: scene?.trim().replace(/\s+/gu, ' ') || undefined,
   }
 }

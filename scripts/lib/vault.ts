@@ -11,6 +11,7 @@ export interface VaultNote {
   path: string
   title: string
   summary: string
+  decisionSummary?: string
   tags: readonly string[]
   aliases: readonly string[]
   sources: readonly string[]
@@ -70,10 +71,10 @@ async function scan(vault: string, { scope, category, project }: VaultQuery, cac
       const previous = cached?.get(path)
       if (previous?.fingerprint === fingerprint) { notes.push(previous); continue }
       const raw = await readKnowledgeText(file)
-      const { title, aliases, tags, summary, sources, whenToRead, body } = readNoteMetadata(raw, path)
+      const { title, aliases, tags, summary, sources, whenToRead, body, decisionSummary } = readNoteMetadata(raw, path)
       notes.push({ path, title: title || /^#\s+(.+)$/m.exec(body)?.[1]?.trim() || basename(name, '.md'),
         aliases: aliases ?? [], tags: tags ?? [], sources: sources ?? [], summary: summary ?? firstParagraphSummary(body),
-        whenToRead, body, fingerprint, modified: info.mtimeMs })
+        whenToRead, body, fingerprint, modified: info.mtimeMs, decisionSummary })
     }
   }
   if (scope === 'life') {
@@ -127,7 +128,7 @@ async function withVaultLock<T>(root: string, action: () => Promise<T>) {
   return withFileLock(join(dir, 'index.lock'), action)
 }
 
-export async function searchVault(options: VaultQuery = {}) {
+async function selectNotes(options: VaultQuery) {
   const root = options.root ?? repoRoot()
   if (options.project && (options.scope && options.scope !== 'context' || !/^[a-z0-9][a-z0-9_-]*$/.test(options.project)))
     throw new Error('Expected a context project identifier')
@@ -137,11 +138,37 @@ export async function searchVault(options: VaultQuery = {}) {
     notes = (await scan(join(root, 'knowledge'), options)).notes
   else if (options.readOnly) notes = await refresh(root, options)
   else notes = await withVaultLock(root, () => refresh(root, options))
-  const terms = normalize(options.query ?? '').split(/\s+/).filter(Boolean)
   return notes.filter(note => !options.tag || note.tags.includes(options.tag))
+}
+
+function entry({ path, title, summary, tags, aliases, whenToRead }: VaultNote) {
+  return { path, title, summary, tags, aliases, whenToRead }
+}
+
+function keywordMatches(notes: VaultNote[], query = '') {
+  const terms = normalize(query).split(/\s+/).filter(Boolean)
+  return notes
     .map(note => ({ note, score: score(note, terms) })).filter(row => row.score)
     .sort((a, b) => b.score - a.score || a.note.path.localeCompare(b.note.path))
-    .map(({ note: { path, title, summary, tags, aliases, whenToRead } }) => ({ path, title, summary, tags, aliases, whenToRead }))
+    .map(({ note }) => entry(note))
+}
+
+export async function searchVault(options: VaultQuery = {}) {
+  return keywordMatches(await selectNotes(options), options.query)
+}
+
+// Keep both result sets on one scoped snapshot. A keyword miss must not empty the candidate pool.
+export async function prepareDecisionSearch(options: VaultQuery & { query: string }) {
+  if (options.scope === 'life' || (!options.project && options.scope !== 'personal'
+    && !(options.scope === 'context' && options.category === 'infrastructure')))
+    throw new Error('Decision search requires --project <id>, --scope personal or --scope context --category infrastructure')
+  const notes = await selectNotes({ ...options, readOnly: true })
+  const local = keywordMatches(notes, options.query)
+  const exact = local.length === 1 && [local[0].title, ...local[0].aliases]
+    .some(name => normalize(name) === normalize(options.query.trim()))
+  const candidates = notes.flatMap(note => note.decisionSummary
+    ? [{ entry: entry(note), summary: note.decisionSummary }] : [])
+  return { local, exact, candidates }
 }
 
 export async function addVaultNote(options: {

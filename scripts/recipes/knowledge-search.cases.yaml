@@ -1,0 +1,19 @@
+cases:
+  - name: A high score cannot turn uncertainty into a match
+    judgments: { match: uncertain, relevance: 0.99 }
+    expect: { decision: uncertain }
+  - name: An unrelated note stays rejected
+    judgments: { match: unrelated, relevance: 0.7 }
+    expect: { decision: rejected }
+  - name: Preserve all candidate IDs and sort within each group
+    items:
+      - { id: n0, judgments: { match: relevant, relevance: 0.63 } }
+      - { id: n1, judgments: { match: uncertain, relevance: 0.8 } }
+      - { id: n2, judgments: { match: unrelated, relevance: 0.1 } }
+      - { id: n3, judgments: { match: relevant, relevance: 0.95 } }
+    expect:
+      total: 4
+      groups:
+        accepted: [{ id: n3, rank: 1 }, { id: n0, rank: 2 }]
+        uncertain: [{ id: n1 }]
+        rejected: [{ id: n2 }]

@@ -34,3 +34,6 @@
 [submodule "vendor/askflow"]
 	path = vendor/askflow
 	url = https://github.com/dpbs-715/AskFlow.git
+[submodule "vendor/decision"]
+	path = vendor/decision
+	url = https://github.com/dpbs-715/decision.git

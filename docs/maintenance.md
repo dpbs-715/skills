@@ -191,8 +191,8 @@ pnpm skills note reindex
   With `--project`, `--scope` or `--category`, `list` and `search` read only
   matching directories and bypass the shared cache and navigation. Without
   these filters, they refresh `local/knowledge/index.json` and navigation on
-  demand. `--read-only` keeps changes in memory. No model or background service
-  is used.
+  demand. `--read-only` keeps changes in memory and forbids model execution.
+  Ordinary searches need no model or background service.
 - `note reindex` rebuilds from UTF-8 Markdown. Hidden entries, symlinks, life
   notes and navigation files are skipped. The CLI maintains `首页.md`,
   `personal/INDEX.md`, `personal/常用命令导航.md` and project/infrastructure
@@ -217,6 +217,85 @@ into `personal/` or `context/`, keep private credentials outside both, update
 links, verify coverage and run `pnpm skills note reindex`. Check existing private
 host scripts and their relative imports before moving them. Do not delete
 operational history or overwrite an existing destination.
+
+### Optional Decision search
+
+The [Decision skill](../vendor/decision/skills/decision/SKILL.md) is pinned
+separately from the executable. Ordinary vault operations never need it. For
+semantic search, use a trusted `decision` 1.x CLI, version 1.1 or later, on
+PATH (Node 24+, tested with `@decision-cli/decision@1.1.0`). Check
+`decision --version` and `decision --help` in the caller's project. The CLI
+must support `--batch-size auto` and `--concurrency auto`. Older or incompatible
+versions leave local results available; there is no per-note fallback.
+Preview works offline without a key. Decision uses the caller's
+project or default profile. Its target must be TypeSafe `jev-1.16.0`. Only
+when no profile is selected does preflight choose that model with Decision's
+environment credential. Denied fields and missing credentials never trigger
+another credential source. Never put keys in a note, command argument or chat.
+
+1. Search locally first. For an ambiguous result or a miss, choose one
+   `--project <id>`, `--scope personal`, or `--scope context --category infrastructure`.
+   Narrow with `--tag` or a personal category as needed. Life notes cannot
+   participate. A single exact title or alias hit stays local.
+2. With the note owner's approval, add a short, sanitized `decision_summary`
+   to the note's YAML frontmatter. Removing it excludes the note immediately.
+   This example describes a synthetic note.
+
+   ```yaml
+   decision_summary: "Use a conditional stock decrement to prevent overselling."
+   ```
+
+3. Preview in a private terminal. Only marked notes in scope qualify, even
+   when no keywords match. No title, ordinary summary, filename, alias, body,
+   path, source, tag or index is used to fill the model input. The preview
+   prints local hits, the exact query, all shareable summaries in order, the
+   two fixed questions, batch sizes, candidate, judgment and request counts,
+   concurrency, estimated input tokens and a plan hash. The estimate is not
+   measured usage or a spending cap. Keep the output out of logs and chat.
+
+   ```sh
+   pnpm skills note search "怎样避免超卖" --project shop --decision-preview
+   ```
+
+4. Review the text and target before approving any expense. Never include
+   secrets, links, private identifiers or file paths. Basic checks reject
+   common credential patterns, slashes, email addresses, control characters
+   and text longer than 300 characters. They cannot detect every sensitive
+   value. Check the entire candidate set and use the actual preview request
+   count, not the number of notes, for `--max-requests`. For example, 30
+   summaries mean 60 judgments and may fit in one request. Long summaries
+   can force smaller batches. If the plan exceeds the budget, narrow the
+   scope by project, category or tag and preview again.
+5. Only after explicit approval for this specific run, repeat the same query
+   and filters with
+   `--decision-execute <plan-hash> --max-requests <approved-count>`
+   in place of `--decision-preview`. Omit `--read-only` only for this authorized
+   execution. The command previews again and checks the hash and budget before
+   dispatch. A hash identifies the reviewed plan and grants no permission by
+   itself. A changed plan requires a new review. Neither mode writes the vault,
+   index, navigation or model evidence.
+
+The [search Recipe](../scripts/recipes/knowledge-search.yaml) uses native Jev
+batches, with no 30-note cutoff or local preselection. Decision chooses batch
+sizes and concurrency. The shared state contains only the query. Each note's
+approved summary appears in its two structured questions: a three-way choice
+classifies relevance and a probability sorts each group. IDs stay local.
+The preview checks all batch members, including the last partial batch, and
+shows repeated question text and summaries only once. Changes to batch
+membership, data, schedule or local mapping invalidate the reviewed plan.
+
+Each request has a five-second timeout with no retries. The overall deadline
+is 20 seconds. Usage is counted once per request, not per note. The command
+requires complete results for all reviewed notes and preserves local matches.
+Uncertainty, no relevant candidates, skipped work and unavailable service
+are distinct. A failed or interrupted run may still have incurred charges.
+Never retry automatically or silently change providers.
+
+Check grouping and ordering offline with synthetic judgments from the repository root.
+
+```sh
+decision test ./scripts/recipes/knowledge-search.yaml --cases ./scripts/recipes/knowledge-search.cases.yaml
+```
 
 ## Manual handoffs
 

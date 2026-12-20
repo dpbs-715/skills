@@ -112,6 +112,10 @@ export const vendors: Record<string, VendorSkillMeta> = {
     source: 'https://github.com/dpbs-715/AskFlow.git',
     skills: skills('askflow'),
   },
+  decision: {
+    source: 'https://github.com/dpbs-715/decision.git',
+    skills: skills('decision'),
+  },
   'typesafe-ai-skills': {
     source: 'https://github.com/typesafe-ai/skills.git',
     skills: skills('typesafe-ai'),

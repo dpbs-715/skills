@@ -54,6 +54,7 @@ a conversion. See [Rendering and linking](docs/linking.md) and
 | [create-issues](skills/create-issues/SKILL.md) | Create GitHub or GitLab issues and associated branches. |
 | [create-pr](skills/create-pr/SKILL.md) | Open GitHub pull requests or GitLab merge requests. |
 | [dcr](skills/dcr/SKILL.md) | Review local Git diffs and report actionable findings. |
+| [decision](vendor/decision/skills/decision/SKILL.md) | Test Decision rules, preview model requests, rank supplied candidates and evaluate saved results with the optional Decision CLI or SDK. |
 | [handoff](skills/handoff/SKILL.md) | Manually save a project checkpoint, restore context or continue the task across sessions and hosts. |
 | [investigate](skills/investigate/SKILL.md) | Explain how a project works, trace why decisions were made, or compare implementations across repositories. |
 | [mock](skills/mock/SKILL.md) | Simulate a request flow and identify applicable tools, skills, and rules. |
@@ -159,6 +160,9 @@ Open `knowledge/` as the Obsidian vault and start at `首页.md`. Use
 `pnpm skills note search "<terms>"` or add `--project <workspace>` to narrow
 the results. [Vault maintenance](docs/maintenance.md#knowledge-notes) explains
 privacy, navigation and legacy notes. No re-link is needed after note edits.
+Search stays local by default. [Optional Decision search](docs/maintenance.md#optional-decision-search)
+uses Decision 1.1 native batches to rank explicitly shareable summaries after
+an offline preview and approval.
 
 For one dependency use `pnpm skills sync --vendor supabase-agent-skills` or,
 only when upgrading, `pnpm skills update --vendor supabase-agent-skills`.

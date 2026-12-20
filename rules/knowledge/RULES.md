@@ -21,6 +21,24 @@ or authorization. Never record credentials, private links, raw logs or transcrip
   verified evidence. Age alone is not expiry. Distinguish general rules from
   customer-specific behavior. Surface unresolved conflicts instead of guessing.
 
+## Optional semantic search
+
+Keep searches local unless the user or a trusted project workflow explicitly
+requests Decision for this task. For a miss or ambiguous matches, follow the
+[Decision skill](../../generated/decision/SKILL.md) and
+[search instructions](../../docs/maintenance.md#optional-decision-search).
+Use the same scoped `note search` with `--decision-preview` first. Only notes
+with a separately reviewed `decision_summary` qualify. Never populate it
+automatically, use life notes or expand the scope to find more candidates.
+Use native Decision 1.1+ batches. Check the shared query and all candidate
+summaries in the structured questions. Keep preview text private. Report the
+fields, model, candidate count, judgment count, planned requests and possible
+cost. Use the actual request count for `--max-requests`, not the note count.
+If over budget, narrow the scope and preview again. Never silently truncate
+or switch to per-note requests. Obtain approval for this data and budget
+before executing. Recheck approval if the plan changes.
+Preserve local results on failure and distinguish uncertainty from no match.
+
 ## Maintain only what changes a future decision
 
 - An investigation, review, preview, reflection or no-write request does not
