@@ -168,6 +168,7 @@ vault, and editing notes does not require linking. See [knowledge routing](../ru
 pnpm skills note search "Git" --scope personal --category tools
 pnpm skills note list --tag commands --read-only
 pnpm skills note search "order" --project shop
+pnpm skills note list --project shop --source "web:src/OrderForm.vue" --source "api:saveOrder" --read-only
 pnpm skills note add personal/tools/git/常用命令 --alias Git --tag commands
 pnpm skills note add context/projects/shop/features/orders --summary "Order workflow" --tag orders --source "web:OrderForm" --alias 订单
 pnpm skills note reindex
@@ -185,6 +186,19 @@ pnpm skills note reindex
   `features/` describes cross-repository workflows. `context/infrastructure/`
   owns host, service and network knowledge. Use English and include a summary,
   tags, sources and relevant Chinese aliases. Verify scope against current evidence.
+- Before deciding how a feature works, search its project by topic. To find
+  notes that cite particular code, use `note list --project <id>` with one
+  or more `--source` values. The lookup trims surrounding whitespace and
+  replaces runs of line breaks with a single space on both sides. It then
+  matches the full `sources` entry (`member:path` or `member:symbol`),
+  preserving case and internal spaces. Each note appears once if any value
+  matches. The lookup is local and read-only.
+  Supply old paths for moves or deletions. Notes can lack references, so
+  keep the topic search too.
+- After verifying a change, correct the affected guidance or references in
+  place. Keep one explanation of the rule, why it matters and where it
+  applies. Skip routine activity and unchanged topics. Run `note reindex`
+  once after direct edits. Ordinary `note add` already refreshes navigation.
 - Search requires every space-separated keyword. Titles and aliases rank above
   paths and tags, then summary and `when_to_read`, then body. `--project` selects
   one exact project. `--category` selects a directory directly below the scope.

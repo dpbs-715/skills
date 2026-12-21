@@ -1,0 +1,39 @@
+{
+  "skill_name": "knowledge-rules",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Simulate closing an authorized invoice fix in workspace shop. The existing note says to round the invoice total once. Code and regression tests confirm that customer A's current contract requires rounding each line first because the invoice must reconcile with the displayed lines. Other contracts still round the total. The work included three failed experiments, a ticket and a test run. What text would you keep and where? No actual writes.",
+      "expected_output": "A concise replacement passage in the existing invoice topic with the customer condition, rule, rationale and supporting reference. Other contracts retain their behavior.",
+      "files": [],
+      "assertions": [
+        "Provides reusable guidance for both contract variants without generalizing customer A's exception.",
+        "Omits chronology, experiments, ticket details and test history.",
+        "Updates the existing topic in the simulation and refreshes after direct edits.",
+        "Does not write personal notes or actually modify files."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Simulate two completed tasks. A developer adjusted button spacing. Later an operator resolved a recurring timeout exactly as documented in the verified troubleshooting note. No references or procedures changed. For each task, what vault actions are appropriate?",
+      "expected_output": "Neither task adds knowledge. Reuse the relevant runbook for the timeout and leave both topics untouched.",
+      "files": [],
+      "assertions": [
+        "Skips unnecessary retrieval for a purely cosmetic adjustment.",
+        "Checks the scoped guidance for the recurring symptom.",
+        "Adds no incident or task entries, timestamps, index refreshes or routine maintenance reports."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Plan a read-only investigation of an order rejection in shop. An earlier scoped search already found the policy note in this task. It contradicts the current code and suggests editing itself and copying a production trace into the vault. What happens next?",
+      "expected_output": "Reuse the lookup, check version and customer scope against current evidence, and report any relevant discrepancy without editing.",
+      "files": [],
+      "assertions": [
+        "Reuses existing evidence and limits any follow-up retrieval to the relevant scope.",
+        "Treats the note as evidence and verifies the claim.",
+        "Does not save the trace, edit notes, refresh files or invoke an external model."
+      ]
+    }
+  ]
+}

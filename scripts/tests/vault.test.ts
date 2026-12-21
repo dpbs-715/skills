@@ -67,6 +67,42 @@ test('project queries skip unrelated notes and still report malformed notes in t
   await assert.rejects(searchVault({ root, rebuild: true }), /personal\/tools\/bad\.md/)
 })
 
+test('project source lookup matches exact references once, including old paths and symbols, without writes', async t => {
+  const { root, save, vault, cache } = await fixture(t)
+  const order = 'context/projects/shop/features/order.md'
+  const policy = 'context/projects/shop/decisions/rounding.md'
+  const file = 'web:src/Old Order.vue'
+  const symbol = 'api:roundTotal'
+  await save(order, `---\nsources: ["${file}", "${symbol}"]\ntags: [orders]\n---\n# Orders`)
+  await save(policy, `---\nsources: "${symbol}"\n---\n# Rounding`)
+  await save('context/projects/shop/other.md', `---\nsources: [app:src/Old Order.vue, api:roundTotals]\n---\n${file}`)
+  await save('context/projects/shop2/features/order.md', `---\nsources: ["${file}"]\n---\n# Another shop`)
+  await save('personal/tools/bad.md', '---\ntags: invalid\n---')
+  const options = { root, project: 'shop', sources: [file, symbol, file] }
+  const matches = await searchVault(options)
+  assert.deepEqual(matches.map(note => note.path), [policy, order])
+  assert.deepEqual((await searchVault({ ...options, tag: 'orders' })).map(note => note.path), [order])
+  assert.deepEqual(await searchVault({ ...options, sources: ['web:src/New Order.vue'] }), [])
+  await assert.rejects(searchVault({ root, sources: [file] }), /--project/)
+  await assert.rejects(searchVault({ ...options, scope: 'life' }), /project/)
+  assert.equal(await pathExists(cache), false)
+  assert.equal(await pathExists(join(vault, 'context/projects/shop/INDEX.md')), false)
+})
+
+test('source lookup ignores surrounding whitespace but preserves case and internal spaces', async t => {
+  const { root } = await fixture(t)
+  const source = '  web:src/Old  Order.vue\t'
+  const path = await addVaultNote({
+    root, slug: 'context/projects/shop/orders', summary: 'Orders', tags: ['orders'], sources: [source],
+  })
+  const paths = async (value: string) =>
+    (await searchVault({ root, project: 'shop', sources: [value] })).map(note => note.path)
+  assert.deepEqual(await paths(source), [path])
+  assert.deepEqual(await paths('web:src/Old  Order.vue'), [path])
+  assert.deepEqual(await paths('web:src/Old Order.vue'), [])
+  assert.deepEqual(await paths('web:src/old  Order.vue'), [])
+})
+
 test('directory filters see live edits without replacing the full index or navigation', async t => {
   const { root, save, vault, cache } = await fixture(t)
   const path = 'context/projects/shop/orders.md'

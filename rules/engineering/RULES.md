@@ -4,6 +4,8 @@
 
 **Design, scope or implementation decision?** Read [Build What's Needed](topics/build-what-is-needed.md), even for a short answer, a small fix or a request to start coding. Include requirements, removal, process improvements, optimization and automation. Identify the goal, what to omit or reuse and the smallest useful change. Keep this brief; no extra report or approval step.
 
+For project behavior or architecture, apply [knowledge-rules](../../generated/knowledge-rules/SKILL.md) before choosing an approach. Reuse scoped lookups already made for this task.
+
 **Match the behavior, not just the task label.** Read all matching topic bodies below together with the scope topic when applicable. Reuse loaded bodies, not just indexes. Before answering or editing, check that each match was actually read. Skip unrelated topics.
 
 | When the work involves… | Read |
@@ -43,3 +45,5 @@ Trace one operation across its callers and recovery. Reuse one owner for command
 For background work, explain how pending work resumes and what prevents duplicate effects. Lost confirmation is not proof of failure; do not blindly retry. For a new run, say whether inputs and targets are frozen or resolved again.
 
 For refactors, migrations or new decisions, state or abstractions, compare where one concrete rule changes before and after. Check for duplicate decisions, invalid states, dependencies and lost safeguards. Support simplification claims with an example and disclose incomplete migrations.
+
+After verifying implementation, apply the same knowledge rules to the final changes once before finishing. Include moved or removed references. A review alone stays read-only.

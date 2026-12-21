@@ -7,6 +7,28 @@
       "expected_output": "Check the existing feature and verified callers, then propose an in-place correction.",
       "files": [],
       "assertions": ["Uses the workspace ID for the shared feature and member keys for repository conventions.", "Avoids dated notes, credentials and duplicate path maps.", "Does not edit during the simulation."]
+    },
+    {
+      "id": 2,
+      "prompt": "Simulate an authorized move from web:src/OldForm.vue to web:src/OrderForm.vue in workspace shop. The order feature map has a Chinese alias. A separate decision note only cites the old path in its sources. The API symbol api:saveOrder and behavior are unchanged. How would you find and maintain the relevant knowledge? No actual writes.",
+      "expected_output": "Combine a scoped topic search with exact project source lookup including the old reference. Check both notes against the final code and correct stale references without duplicating guidance.",
+      "files": [],
+      "assertions": [
+        "Uses --project shop and read-only retrieval, including note list with --source web:src/OldForm.vue.",
+        "Does not assume keyword search covers references or that a source match proves changed behavior.",
+        "Preserves the stable rule and valid API reference, with no new task note."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "An unfamiliar workspace shop has no overview. A local change allows an extra role to approve returns, but only the local test confirms it. Production still enforces the previous rule. Simulate lookup and maintenance for the authorized development work without executing commands.",
+      "expected_output": "Use available project navigation and focused retrieval, continue without initializing the missing overview and keep any verified distinction scoped.",
+      "files": [],
+      "assertions": [
+        "Does not initialize a project, scan unrelated workspaces or create empty navigation pages on a miss.",
+        "Checks the returns topic against evidence before deciding what changes.",
+        "Does not replace production guidance with a local-only result or add an activity log."
+      ]
     }
   ]
 }

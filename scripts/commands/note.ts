@@ -35,6 +35,10 @@ function filters(command: string, args: string[]) {
   const seen = new Set<string>()
   for (let i = 0; i < args.length; i++) {
     const key = args[i]
+    if (command === 'list' && key === '--source') {
+      (options.sources ??= []).push(value(args, ++i, key))
+      continue
+    }
     if (seen.has(key)) throw new Error(`Duplicate option: ${key}`)
     seen.add(key)
     if (key === '--read-only') { options.readOnly = true; continue }

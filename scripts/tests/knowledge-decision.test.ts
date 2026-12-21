@@ -60,6 +60,21 @@ async function fixture(t: TestContext) {
   return { root, save, run, search, plan, calls }
 }
 
+test('note list accepts multiple project sources locally and refuses an unscoped lookup', async t => {
+  const c = await fixture(t)
+  await c.save('context/projects/shop/orders.md', '---\nsources: [api:OrderForm]\n---\n# Orders')
+  const args = ['list', '--source', 'web:OldForm', '--project', 'shop', '--source', 'api:OrderForm']
+  const output = c.run(args)
+  assert.match(output, /shop\/orders\.md/)
+  assert.doesNotMatch(output, /stock\.md/)
+  assert.match(c.run(['list', '--source', 'api:OrderForm'], '', 1), /--project/)
+  assert.match(c.run([...args, '--source'], '', 1), /requires a value/)
+  assert.match(c.run([...args, '--project', 'other'], '', 1), /Duplicate option/)
+  assert.match(c.run([...args, preview], '', 1), /Unknown argument/)
+  assert.deepEqual(await c.calls(), [])
+  assert.equal(await pathExists(join(c.root, 'local/knowledge')), false)
+})
+
 test('default, exact, unmarked and disallowed searches never invoke Decision or write an index', async t => {
   const c = await fixture(t)
   assert.equal(c.search([]), 'No matching knowledge notes.\n')

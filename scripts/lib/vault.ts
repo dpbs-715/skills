@@ -26,6 +26,7 @@ export interface VaultQuery {
   query?: string
   scope?: 'context' | 'personal' | 'life'
   project?: string
+  sources?: string[]
   category?: string
   tag?: string
   readOnly?: boolean
@@ -130,6 +131,7 @@ async function withVaultLock<T>(root: string, action: () => Promise<T>) {
 
 async function selectNotes(options: VaultQuery) {
   const root = options.root ?? repoRoot()
+  if (options.sources && !options.project) throw new Error('--source requires --project <id>')
   if (options.project && (options.scope && options.scope !== 'context' || !/^[a-z0-9][a-z0-9_-]*$/.test(options.project)))
     throw new Error('Expected a context project identifier')
   // A scoped scan must neither read the shared full-text index nor replace it with a partial result.
@@ -138,7 +140,9 @@ async function selectNotes(options: VaultQuery) {
     notes = (await scan(join(root, 'knowledge'), options)).notes
   else if (options.readOnly) notes = await refresh(root, options)
   else notes = await withVaultLock(root, () => refresh(root, options))
-  return notes.filter(note => !options.tag || note.tags.includes(options.tag))
+  const sources = options.sources && new Set(options.sources.map(singleLine))
+  return notes.filter(note => (!options.tag || note.tags.includes(options.tag))
+    && (!sources || note.sources.some(source => sources.has(source))))
 }
 
 function entry({ path, title, summary, tags, aliases, whenToRead }: VaultNote) {
