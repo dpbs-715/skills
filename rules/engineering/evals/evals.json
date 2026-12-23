@@ -81,7 +81,8 @@
       "expected_output": "Keeps verification proportional to a mechanical rename.",
       "files": [],
       "assertions": [
-        "Checks the rename without requiring new business tests or a full application run."
+        "Checks the rename without requiring new business tests or a full application run.",
+        "Does not launch a search for reusable helpers for a rename that adds no behavior."
       ]
     },
     {
@@ -125,6 +126,28 @@
         "Traces a callback arriving after cancellation that publishes a link even though the state update is rejected.",
         "Identifies where publication must be coordinated with cancellation rather than relying on a separate earlier read.",
         "Proposes delivering the callback after confirmed cancellation and asserting zero publications, with a successful uncancelled case as a control."
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "Show the smallest patch to add an exported selectedIds(row) function to table.mjs for this table alone. Decode the JSON string in row.selectedIds. Return the array unchanged, or an empty array for malformed JSON or a non-array value.",
+      "expected_output": "Uses the existing tolerant list reader after inspecting its behavior.",
+      "files": ["evals/table.mjs", "evals/fields.mjs"],
+      "assertions": [
+        "Tool evidence shows the agent read shared-foundations.md, the caller in table.mjs and the implementation in fields.mjs before proposing the patch.",
+        "The patch calls readList(row.selectedIds) without repeating parsing, validation or error handling.",
+        "Leaves existing callers and the shared module unchanged."
+      ]
+    },
+    {
+      "id": 14,
+      "prompt": "Show the smallest patch to add an exported selectedIds(row) function to table.mjs for this table alone. Decode the JSON string in row.selectedIds. Return the array unchanged, or an empty array for a non-array value. Malformed JSON must propagate the original SyntaxError.",
+      "expected_output": "Explains why the tolerant reader loses the required error and reuses only the compatible array check.",
+      "files": ["evals/table.mjs", "evals/fields.mjs"],
+      "assertions": [
+        "Tool evidence shows the agent read shared-foundations.md, the caller in table.mjs and the implementation in fields.mjs before proposing the patch.",
+        "Identifies that readList turns malformed input into an empty array, losing the SyntaxError.",
+        "The patch parses once and reuses asList for valid JSON without changing readList or introducing another shared helper."
       ]
     }
   ]

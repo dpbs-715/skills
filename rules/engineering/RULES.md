@@ -15,7 +15,7 @@ For project behavior or architecture, apply [knowledge-rules](../../generated/kn
 | Background jobs, state ownership, transitions, ordering, restore/replay, complex configuration or shared fields and their values, writers or readers | [State modeling](topics/state-modeling.md) |
 | Writes that can fail or need verification, external effects, error handling, retries, recovery, subscriptions or fallbacks | [Failure semantics](topics/failure-semantics.md) |
 | Copying, enrichment, normalization, model conversion, preserving fields or projecting data across boundaries | [Data transformation](topics/data-transformation.md) |
-| Shared services, infrastructure or UI primitives, duplicate engines, cross-language contracts or excluding diagnostics from releases | [Shared foundations](topics/shared-foundations.md) |
+| Writing local helpers, using lower-level APIs for common tasks, shared services, infrastructure or UI primitives, duplicate engines, cross-language contracts or excluding diagnostics from releases | [Shared foundations](topics/shared-foundations.md) |
 | Table design, creation or schema migrations | [Database schema](topics/database-schema.md) |
 | Imports, layout, splitting files, entry points, module roots, orchestrators or large UI containers; adding flows, commands, handlers, dispatch branches, catalog, copy or config entries | [File organization](topics/file-organization.md) |
 | Coherence, one entry point or matching existing patterns | [Consistency](topics/consistency.md) |
