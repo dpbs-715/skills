@@ -38,6 +38,23 @@ Start with first pushes, preview versus Draft state, coordinating skill calls,
 scope/credential selection, and recovery after partial failure. Keep model
 evaluation opt-in: ordinary unit tests remain deterministic and offline.
 
+## Manual frontend label check
+
+Ask the [frontend engineer](../agents/frontend-engineer/AGENT.md) to review this
+example using its [frontend rules](../rules/frontend/RULES.md). Give the agent
+only the scenario, then compare its answer with the checks below.
+
+> A supplier has the name `Example`, code `K1` and numeric ID `10`. The supplier
+> column shows `K1`, the detail page shows `Example (K1)` and the selector
+> shows `Example` with value `10`. The API filters and saves by numeric ID.
+> A separate Supplier Code column shows `K1`. What should change?
+
+- Expect `Example` in all three name displays. Keep `K1` in Supplier Code
+  and numeric `10` in the selector, filter and submission.
+- Repeat without a name. If the supplier directory maps `K1` to `Example`,
+  expect `Example`. Without a match, expect the project's empty-value convention.
+  The code column and bound values must stay unchanged in both cases.
+
 ## Opt-in Pi comparisons
 
 Use an installed Pi with an explicitly chosen, authenticated model. This sends

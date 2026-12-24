@@ -7,6 +7,12 @@ Apply the checks that match the affected user flow. Follow the project's framewo
 - Before building or styling interactive UI, search existing components and CSS class families for the same pattern, including option cards, questionnaires, modals, forms, notices, and buttons. Reuse or extend existing variants and design tokens.
 - When the affected area has duplicate components or styles, compare their callers, states, and layout constraints. Consolidate equivalent behavior at the nearest shared owner. Keep genuine differences explicit and verify existing callers; avoid unrelated rewrites.
 
+## Display Labels and Bound Values
+
+- When implementing or reviewing an object label, use the display name defined by the API (often `*Name`) consistently in lists, detail views, selector options and selected text. Do not append or substitute an internal code or ID by default. Keep the code or business number visible when the field explicitly calls for it.
+- If the name is missing, resolve it through the project's existing authoritative mapping. If there is no match, follow the project's empty-value convention.
+- Check the visible label and the bound value separately. Preserve the keys and types required for selection, queries, submissions and relationships, even when the name is missing.
+
 ## Submission and Recovery
 
 - For controls that change backend state, execute a command, or submit a decision, guard the action synchronously before dispatch. Route clicks, keyboard submission, and other entry points through the same guard.

@@ -17,9 +17,10 @@ The lead agent handles repository workflow operations such as commits, pushes,
 and pull requests.
 
 The [frontend engineer](../agents/frontend-engineer/AGENT.md) follows the
-[frontend rules](../rules/frontend/RULES.md) for reuse, submission guards,
-loading, confirmation, recovery and flow verification. Vue component API work
-can use `vue`; component typing and review can use `vue-best-practices`.
+[frontend rules](../rules/frontend/RULES.md) for component reuse, display labels
+and bound values, submission guards, loading, confirmation, recovery and flow
+verification. Vue component API work can use `vue`. Component typing and
+review can use `vue-best-practices`.
 A GSAP request goes to the motion engineer, who selects the relevant timeline,
 scroll or framework guidance. Routine copy-only edits need neither role.
 
