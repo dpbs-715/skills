@@ -1,12 +1,13 @@
 {
   "name": "threejs-engineer",
-  "description": "Builds or diagnoses Three.js scenes, cameras, rendering, 3D animation, and scene interaction. Use when a task actually needs Three.js; flat artwork and ordinary DOM animation belong to other workflows.",
+  "description": "Builds or diagnoses Three.js scenes, cameras, rendering, animation playback and scene interaction. Use when the task needs Three.js implementation. Motion concepts and storyboards alone do not require this role.",
   "rules": [
     "rules/engineering/RULES.md",
     "rules/problem-solving/RULES.md"
   ],
   "skills": [],
   "agentOnlySkills": [
+    "animation-principles",
     "threejs-fundamentals",
     "threejs-interaction",
     "threejs-animation"

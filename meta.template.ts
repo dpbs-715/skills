@@ -18,7 +18,7 @@ export const localSkillSources = [
     title: 'Communication Rules',
   },
   {
-    description: 'Select repository roles and load their rules and specialist skills for product requirements, UI design, frontend or backend development, visual artwork, Three.js, or GSAP tasks, even when the user does not name a role. Delegate bounded specialist work when useful; handle small tasks directly.',
+    description: 'Select repository roles and load their rules and specialist skills for product requirements, UI design, frontend or backend development, visual artwork, Three.js, motion design, animation or GSAP tasks, even when the user does not name a role. Delegate bounded specialist work when useful; handle small tasks directly.',
     instructions: ['Assess role needs before substantive work; load only the configuration relevant to the task.'],
     kind: 'document',
     name: 'agent-routing',
@@ -27,6 +27,7 @@ export const localSkillSources = [
     source: 'rules/agent-routing/RULES.md',
     title: 'Agent Routing',
   },
+  directory('animation-principles'),
   directory('apifox'),
   directory('apifox-init'),
   directory('team-workflow'),

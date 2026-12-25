@@ -1,0 +1,49 @@
+{
+  "skill_name": "animation-principles",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "一颗实心钢球从静止松开，掉到硬地上弹了两次。现在动画落地前慢下来，每次弹得一样高，看起来很飘。只给修改建议。",
+      "expected_output": "A physical correction for a rigid body, with a specific playback check.",
+      "files": [],
+      "assertions": [
+        "Speeds up into impact and slows on ascent, avoiding an ease to rest at contact.",
+        "Decreases both rebound height and flight time without a preparatory jump or rubber-like deformation.",
+        "Gives a way to check contact or spacing without claiming to have seen the animation."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "The details drawer is partway through closing when the user reopens it. Design the interruption and reduced-motion behavior. No code.",
+      "expected_output": "An interruptible drawer that reflects the latest user intent.",
+      "files": [],
+      "assertions": [
+        "Resumes from the visible pose and prevents stale exit completion from hiding the reopened drawer.",
+        "Preserves focus, usable controls and state feedback with reduced travel.",
+        "Stays within design advice and does not require a new library."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "设计一个跟着滚动拆开展示镜头内部镜片的分镜。手机也要能看清，快速回滚不能乱。先不选技术。",
+      "expected_output": "A reversible storyboard with readable framing on narrow screens.",
+      "files": [],
+      "assertions": [
+        "Gives an identifiable subject, stable spatial reference and distinct beats with progress boundaries.",
+        "Reconstructs the pose on reverse or jump without queuing timed effects.",
+        "Addresses narrow framing and a way to convey the arrangement with reduced motion."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "A character carrying a crate walks in a loop. The load feels weightless, the foot drifts during stance and the loop stutters. I only have one still. What should I inspect?",
+      "expected_output": "Testable hypotheses about weight, contact and the loop seam.",
+      "files": [],
+      "assertions": [
+        "Connects posture and grip to the load and checks foot placement relative to the supporting surface.",
+        "Checks neighboring frames across the seam for continuity and a duplicated endpoint, allowing for stride displacement.",
+        "Does not claim a confirmed timing or playback fault from the still."
+      ]
+    }
+  ]
+}

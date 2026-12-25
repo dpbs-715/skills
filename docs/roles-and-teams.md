@@ -21,8 +21,7 @@ The [frontend engineer](../agents/frontend-engineer/AGENT.md) follows the
 and bound values, submission guards, loading, confirmation, recovery and flow
 verification. Vue component API work can use `vue`. Component typing and
 review can use `vue-best-practices`.
-A GSAP request goes to the motion engineer, who selects the relevant timeline,
-scroll or framework guidance. Routine copy-only edits need neither role.
+Routine copy-only edits need no specialist.
 
 The [backend engineer](../agents/backend-engineer/AGENT.md) follows the
 [backend rules](../rules/backend/RULES.md) alongside the shared engineering and
@@ -37,6 +36,28 @@ It does not add a benchmark to routine edits or authorize remote access.
 
 Keep role selection criteria and useful exclusions in `agent.json`'s
 `description`; automatic routing reads them from the generated index.
+
+## Motion requests
+
+The lead selects [motion-engineer](../agents/motion-engineer/AGENT.md) from
+the user's requested effect or technical problem. The user can describe the
+movement in everyday language. A UI assignment carries no automatic motion
+handoff. Direct use follows the same routing and team rules as other roles.
+
+| User request | Expected handling |
+| --- | --- |
+| “Give our homepage a premium look.” | UI design only. The visual style alone does not request motion. |
+| “Let the product unfold as I scroll, then reveal the controls.” | Motion choreography, including backward scrolling. No library implied. |
+| “The drawer snaps open. Make the arrival feel softer.” | Motion judgment even for a single CSS transition. |
+| “Set the drawer transition to 150 ms.” | Routine frontend edit with a prescribed value. |
+| “Our site uses GSAP. Change the heading text.” | Copy edit. Installed dependencies do not select a role. |
+| “ScrollTrigger callbacks fire twice after remount.” | GSAP lifecycle diagnosis. Skip animation theory. |
+| “Load and play this existing clip in Three.js.” | Three.js playback. A request to redesign the character's stride would add motion design. |
+
+The UI, motion and Three.js roles can independently consult
+[animation-principles](../skills/animation-principles/SKILL.md) for requested
+motion decisions. The guide covers the twelve principles, physical movement,
+shot planning and review. GSAP packages remain specific to the motion role.
 
 ## Role-Only Skills
 

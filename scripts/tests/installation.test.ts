@@ -91,6 +91,8 @@ test('clean offline install, re-link and cleanup use the complete shared catalog
   assert.match(await cli('status'), /Host entries: [1-9]\d* verified; 0 require review/)
   assert.deepEqual((await readdir(join(root, 'generated'))).sort(), [...sourceNames(shared), 'agents'].sort())
   const roles = (await readdir(join(root, 'agents'), { withFileTypes: true })).filter(entry => entry.isDirectory())
+  const animationRoles = ['motion-engineer', 'threejs-engineer', 'ui-designer']
+  assert.ok(shared.agentOnlySkills.includes('animation-principles'))
   const hosts = new Set<string>()
   for (const row of shared.linkTargets) {
     if (row.kind === 'skill') {
@@ -106,6 +108,7 @@ test('clean offline install, re-link and cleanup use the complete shared catalog
         assert.equal(header.name, name)
         assert.equal(header.skills, undefined)
         assert.match(body, /Respect explicit-request triggers/)
+        assert.equal(body.includes('generated/animation-principles/SKILL.md'), animationRoles.includes(name), `${row.format}/${name}`)
         if (name === 'frontend-engineer') {
           assert.match(body, /rules\/frontend\/RULES.md/)
           assert.match(body, /generated\/vue-best-practices\/SKILL.md/)

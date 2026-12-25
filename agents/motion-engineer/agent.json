@@ -1,12 +1,13 @@
 {
   "name": "motion-engineer",
-  "description": "Implements or diagnoses GSAP animation, timelines, ScrollTrigger behavior, and framework lifecycle integration. Use when GSAP is requested or already used; ordinary CSS transitions and Three.js scene construction do not require this role.",
+  "description": "Designs, implements, reviews and debugs animation across stacks. Use for user requests about movement (a softer entrance, scroll choreography, character weight, camera motion), animation principles, motion storyboards or GSAP and ScrollTrigger work. A page type, visual style, installed library or 3D scene alone is insufficient. Skip prescribed CSS tweaks, clip playback wiring and GIF sticker production.",
   "rules": [
     "rules/engineering/RULES.md",
     "rules/problem-solving/RULES.md"
   ],
   "skills": [],
   "agentOnlySkills": [
+    "animation-principles",
     "gsap-core",
     "gsap-timeline",
     "gsap-scrolltrigger",
