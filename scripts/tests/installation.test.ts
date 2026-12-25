@@ -112,6 +112,7 @@ test('clean offline install, re-link and cleanup use the complete shared catalog
         if (name === 'frontend-engineer') {
           assert.match(body, /rules\/frontend\/RULES.md/)
           assert.match(body, /generated\/vue-best-practices\/SKILL.md/)
+          assert.match(body, /generated\/vercel-react-best-practices\/SKILL.md/)
           assert.doesNotMatch(body, /generated\/gsap-/)
         }
         if (name === 'motion-engineer') assert.match(body, /generated\/gsap-scrolltrigger\/SKILL.md/)

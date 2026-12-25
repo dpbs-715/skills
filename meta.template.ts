@@ -148,6 +148,10 @@ export const vendors: Record<string, VendorSkillMeta> = {
     source: 'https://github.com/vuejs-ai/skills.git',
     skills: skills('vue-best-practices'),
   },
+  'vercel-agent-skills': {
+    source: 'https://github.com/vercel-labs/agent-skills.git',
+    skills: { 'react-best-practices': 'vercel-react-best-practices' },
+  },
   'supabase-agent-skills': {
     source: 'https://github.com/supabase/agent-skills.git',
     skills: skills('supabase-postgres-best-practices'),

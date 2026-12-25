@@ -61,7 +61,7 @@ or `validate`. An invalid file is an error, not a reason to install defaults.
   if it should inherit future skills. A customized vendor entry replaces that
   vendor as a unit. Check old copied descriptions and vendor mappings in the
   preview: without a historical baseline, differences are treated as local.
-- Role-only membership now comes from `agents/*/agent.json`. The Vue, GSAP,
+- Role-only membership now comes from `agents/*/agent.json`. The Vue, React, GSAP,
   design, visual-artist, Three.js and PostgreSQL packages need no extra local
   role-only list. Remove obsolete local mappings, such as retired design
   vendors, only after checking for local work. Preview `pnpm skills cleanup`.

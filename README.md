@@ -99,7 +99,7 @@ those rules through managed instructions. See [Rendering and linking](docs/linki
 | --- | --- | --- |
 | [Product manager](agents/product-manager/AGENT.md) | Clarify needs, scope, and acceptance criteria. | [before-you-build](skills/before-you-build/SKILL.md) |
 | [UI designer](agents/ui-designer/AGENT.md) | Design hierarchy, layouts, component states, responsive behavior, and handoff. | [animation-principles](skills/animation-principles/SKILL.md), `impeccable`, `design-taste-frontend`, `prototype` |
-| [Frontend engineer](agents/frontend-engineer/AGENT.md) | Implement and review components and interactions using the [frontend rules](rules/frontend/RULES.md). | `vue`, `vue-best-practices` |
+| [Frontend engineer](agents/frontend-engineer/AGENT.md) | Implement and review components and interactions using the [frontend rules](rules/frontend/RULES.md). | `vue`, `vue-best-practices`, `vercel-react-best-practices` |
 | [Backend engineer](agents/backend-engineer/AGENT.md) | Implement and review APIs, services, data access, and background jobs using the [backend rules](rules/backend/RULES.md). | [supabase-postgres-best-practices](https://github.com/supabase/agent-skills/tree/main/skills/supabase-postgres-best-practices) |
 | [Visual artist](agents/visual-artist/AGENT.md) | Create zines, posters, covers, social image sets, portraits, and GIF stickers. | `scenes-gathered-zine-v1-3`, `scene-distillation-zine-v1-3`, [seven Vane image skills](https://github.com/VaneAi888/vane-gpt-image-skills) |
 | [Three.js engineer](agents/threejs-engineer/AGENT.md) | Build and verify Three.js scenes, animation, and interaction. | [animation-principles](skills/animation-principles/SKILL.md), `threejs-fundamentals`, `threejs-interaction`, `threejs-animation` |

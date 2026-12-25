@@ -12,6 +12,7 @@
   ],
   "agentOnlySkills": [
     "vue",
-    "vue-best-practices"
+    "vue-best-practices",
+    "vercel-react-best-practices"
   ]
 }

@@ -19,8 +19,10 @@ and pull requests.
 The [frontend engineer](../agents/frontend-engineer/AGENT.md) follows the
 [frontend rules](../rules/frontend/RULES.md) for component reuse, display labels
 and bound values, contextual help, submission guards, loading, confirmation,
-recovery and flow verification. Vue component API work can use `vue`.
-Component typing and review can use `vue-best-practices`.
+recovery and flow verification. Vue component API work can use `vue`, and Vue
+component typing and review can use `vue-best-practices`. React and Next.js
+implementation, refactoring, and performance review can use
+`vercel-react-best-practices`.
 Routine copy-only edits need no specialist.
 
 The [backend engineer](../agents/backend-engineer/AGENT.md) follows the
@@ -75,10 +77,10 @@ To add a role, create its two files, reference the existing rules and sources,
 run `pnpm skills sync --vendor <name>` for any newly enabled vendor, then run
 `pnpm skills link` and `pnpm skills validate`. There is no separate role catalog.
 
-In the defaults, `before-you-build` belongs to `product-manager`, and `vue` and
-`vue-best-practices` belong to `frontend-engineer`. The selected visual
-design, zine, Three.js, and GSAP skills belong to the matching
-specialist roles. A rule may also route the lead agent to a role-only skill by
+In the defaults, `before-you-build` belongs to `product-manager`, and `vue`,
+`vue-best-practices`, and `vercel-react-best-practices` belong to
+`frontend-engineer`. The selected visual design, zine, Three.js, and GSAP
+skills belong to the matching specialist roles. A rule may also route the lead agent to a role-only skill by
 path: the engineering rules do this for `before-you-build` when product demand,
 value, or adoption is uncertain, without requiring delegation.
 
