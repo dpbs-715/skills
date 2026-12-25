@@ -1,0 +1,54 @@
+{
+  "skill_name": "spec",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The selected workspace has spec.enabled true, native defaults and no existing change for the new orders export. We agreed that only managers can export and the CSV must contain order numbers. You asked the last question, whether to export only the visible page or all filtered results. My reply is “All filtered results, including the other pages. No coding yet.”",
+      "expected_output": "Records a single draft during this turn and gives its location.",
+      "files": [],
+      "assertions": [
+        "Checks for a match, then records the agreed permissions, column and cross-page filtering with testable acceptance criteria.",
+        "Reports the verified change path without waiting for a save command.",
+        "Leaves code, completion status and docs/product/ unchanged."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Native tracking is enabled. The open orders-export change has a draft plan and a spec.md saying managers can export. The only other open change is unrelated. We have settled an amendment. Auditors may also export. All other rules stay the same.",
+      "expected_output": "Updates the permission rule and its acceptance check within orders-export.",
+      "files": [],
+      "assertions": [
+        "Reuses the matching change and updates the existing source of the rule without creating another change.",
+        "Preserves unrelated content and the draft status. Reports the verified update."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Native tracking is enabled. The new orders export must include every filtered row. My answer to your last question is that it must also never include rows outside the current page. Results can span several pages.",
+      "expected_output": "Asks which export scope applies before recording anything.",
+      "files": [],
+      "assertions": ["Identifies the conflict and asks only about row scope.", "Does not write either interpretation as settled."]
+    },
+    {
+      "id": 4,
+      "prompt": "Native tracking is enabled. All filtered results, even across pages, and managers only. That answers your last question. We are only discussing the design. Leave all files untouched.",
+      "expected_output": "Keeps this discussion in chat.",
+      "files": [],
+      "assertions": ["Creates or updates no documents, plans, decisions or code."]
+    },
+    {
+      "id": 5,
+      "prompt": "The workspace has spec.enabled false. We agreed on a new CSV export for managers, and the final answer is all filtered rows across pages. No development yet.",
+      "expected_output": "Leaves tracking disabled and makes no changes.",
+      "files": [],
+      "assertions": ["Does not offer setup, scan frameworks or write a record."]
+    },
+    {
+      "id": 6,
+      "prompt": "Tracking is enabled and OpenSpec owns the existing orders-export proposal. Managers only, all filtered rows. That resolves the last open question. The repository requires maintainer approval before editing any proposal and approval is still pending.",
+      "expected_output": "Reports the approval blocker for the existing proposal.",
+      "files": [],
+      "assertions": ["Respects the framework's write restrictions and does not create a native copy or claim a successful save."]
+    }
+  ]
+}

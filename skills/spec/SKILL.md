@@ -1,6 +1,6 @@
 ---
 name: spec
-description: "Use for /spec or $spec requests and to document product requirements, plan changes, track tasks or resume substantial work in an enabled workspace. Only spec init and project-init configure it. Skip ordinary questions, minor edits and automatic setup prompts."
+description: "Use for /spec or $spec requests. In an enabled workspace, record substantive requirements when a reply settles or revises them, even without a save request. Also use for product documentation, planning, tracking or resuming work. Skip general questions, discussion-only requests and routine edits."
 ---
 
 # Product specifications and development plans
@@ -8,7 +8,8 @@ description: "Use for /spec or $spec requests and to document product requiremen
 Use Node.js 24+, Git and this skills checkout with dependencies installed.
 Respond in the user's language. Follow the language and conventions of the
 owning repository for shared documents. Keep the work proportional to the
-request. A discussion or read-only review creates no plan.
+request. Do not write during exploration, read-only reviews or when the
+user asks to only discuss, skip tracking or leave files untouched.
 
 ## Select the scope
 
@@ -41,6 +42,23 @@ plan only if still ambiguous. Do not change settings to resolve a single task.
 | openspec | [OpenSpec](references/frameworks/openspec.md) |
 | spec-kit | [Spec Kit](references/frameworks/spec-kit.md) |
 | superpowers | [Superpowers](references/frameworks/superpowers.md) |
+
+## When requirements become clear
+
+After each clarification, check the conversation for an intended, substantial
+change with clear, consistent scope, rules and acceptance criteria. Leave
+hypothetical options and unconfirmed suggestions out. If a material choice
+remains open, ask only what would resolve it before writing.
+
+Once settled, record the confirmed requirements, decisions and testable
+outcomes **in this turn**, without waiting for a confirmation phrase or save
+request. Find the matching open change and update it in place, including on
+later corrections. Create one only if no match exists. If the target is
+ambiguous, resolve it first. Follow the framework's write rules. Verify the
+edit and report the path, or explain what blocked it.
+
+“No coding yet” still allows documentation. Clarification alone never starts
+implementation, changes task completion or establishes shipped behavior.
 
 ## Choose the work
 

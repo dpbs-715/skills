@@ -39,10 +39,12 @@ candidates for automatic deletion.
 ## Optional product specifications and development plans
 
 Only for the selected workspace with `spec.enabled: true`, follow
-[spec](../../generated/spec/SKILL.md) when documenting requirements, planning,
-implementing or resuming substantial work, or checking a plan.
-Resolve the member again when crossing
-repositories. Skip this flow for routine edits and general questions.
+[spec](../../generated/spec/SKILL.md) when a reply settles or revises
+requirements for an intended, substantial change, even without a request to
+save them. Also follow it when documenting requirements, planning, implementing
+or resuming substantial work, or checking a plan.
+Resolve the member again when crossing repositories. Skip routine edits,
+general questions and discussion-only requests.
 Missing or disabled settings require no prompt, framework scan or plan files.
 Always respect the repository's own instructions. Only explicit `spec init`
 or `project-init` can configure this workflow.

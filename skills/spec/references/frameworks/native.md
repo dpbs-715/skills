@@ -15,9 +15,11 @@ the owning repository so the reference survives archival. Create a topic
 only when needed. Documenting existing behavior alone needs no plan.
 Discovery creates neither directory.
 
-## Create a plan
+## Record a change
 
-Reuse an existing match across repositories. For a new change choose a
+Use `spec list` and `spec resume <id>` to check likely matches across
+repositories. Preserve existing status and unrelated edits when clarifying
+requirements. For a new change choose a
 stable local date and short slug. Letters including Chinese, digits,
 underscores and hyphens work. Keep the ID if the title changes.
 
@@ -27,8 +29,10 @@ node "{{REPO_ROOT}}/scripts/skills.ts" spec new 2026-12-01-procurement-dashboard
 
 This creates only `plan.md`, with a heading and draft metadata. Edit that
 file directly. Keep `id` and `created`. Use workspace keys in `repositories`
-and relative file references. Add a brief goal, approach and testable
-acceptance checks. Keep proposed behavior in the change until accepted.
+and relative file references. At clarification, keep the new plan in
+`draft`. Record the goal, confirmed rules and acceptance checks. Add the
+approach when known. Keep future behavior out of `productDirectory`
+until the implemented change is accepted.
 
 ## Choose the smallest useful set of files
 

@@ -155,7 +155,11 @@ pnpm skills project   # discover related repositories and manage private workspa
 
 `spec` defaults to off. Use `/spec init` in a registered project
 or opt in during `/project-init`. [Choose the storage and framework](skills/spec/references/initialization.md)
-once. Use `/spec list`, `/spec resume` or `/spec continue` to find work,
+once. In an enabled workspace, resolving the last open requirement for a
+substantial change prompts the assistant to record it and share its path.
+Later clarifications update the same change. Discussion-only requests stay
+read-only, and recording requirements does not start implementation.
+Use `/spec list`, `/spec resume` or `/spec continue` to find work,
 review its status or pick it up. Existing framework documents stay in place.
 The [native layout](skills/spec/references/frameworks/native.md) keeps current
 product documentation in `docs/product/`. `spec new` creates a draft
