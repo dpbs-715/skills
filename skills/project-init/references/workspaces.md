@@ -37,7 +37,11 @@ configuration and explicit migration.
 
 Required fields are `name`, a nonempty `projects` mapping, and each member's
 `path`. Descriptions, `uses`, `resources`, and member `bindings` are optional. Paths are absolute or start with
-`~/`; saving canonicalizes existing paths to repository roots. Dependencies must
+`~/`; saving canonicalizes existing paths to repository roots. An optional
+top-level [`spec` configuration](<{{REPO_ROOT}}/generated/spec/references/initialization.md>)
+controls product specifications and plans. Omit it on new maps unless selected. Replacements
+retain existing `spec` settings when omitted. Set `spec.enabled` to false to
+disable without deleting plans. Dependencies must
 name another member. Store only validated binding metadata under `resources`.
 Do not store copied instructions, tool connection states, credentials, or MCP
 server definitions in maps. Unknown fields are rejected so

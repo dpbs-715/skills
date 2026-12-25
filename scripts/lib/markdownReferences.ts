@@ -13,7 +13,7 @@ export function isRepoPath(root: string, path: string): boolean {
 export function withoutFencedExamples(content: string): string {
   let fence: { character: string, length: number } | undefined
   return content.split('\n').map((line) => {
-    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)\r?$/.exec(line)
     if (fence) {
       if (marker && marker[1][0] === fence.character && marker[1].length >= fence.length && !marker[2].trim())
         fence = undefined

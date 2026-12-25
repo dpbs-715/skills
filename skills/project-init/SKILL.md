@@ -20,12 +20,17 @@ Read [the workspace contract](references/workspaces.md) before proceeding.
    Ask for missing repository paths; offer existing registered members when
    useful. Do not scan the whole home directory, guess project membership from
    names, clone repositories, or move projects into a shared parent folder.
+   During new workspace setup, offer `spec` for requirements and plans alongside
+   other missing settings. Default to off. Skip the question when choices
+   are already clear, on inspections and on unrelated map updates. For an
+   explicit `spec` choice use the [`spec` configuration](<{{REPO_ROOT}}/generated/spec/references/initialization.md>)
+   in this same map save. Reuse an incoming `spec init` request.
 3. Inspect supplied member paths with `project inspect`. Show canonical roots
    and discovered instruction, skill, agent, MCP, and Serena configuration paths.
    Use the current repository as a member unless the user explicitly asks to
    maintain another workspace.
 4. For existing maps, preserve descriptions, members, relationships, resources,
-   and member bindings unless
+   `spec` settings and member bindings unless
    the user requests their change. Missing local repositories are not removal
    authorization. A check-only request reports the saved map, path availability,
    and live entry-point inventory without writing. For malformed maps, explain
@@ -54,4 +59,5 @@ member repositories or host/MCP configuration as part of map initialization.
 /project-init Add /work/scm-mobile to the existing scm workspace; it uses api
 /project-init Check this project's associations and available agent entry points
 /project-init The api repository moved to /work/services/scm-api; update its path
+/project-init Register this checkout as shop and enable spec with private plans
 ```

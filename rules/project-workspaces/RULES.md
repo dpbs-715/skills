@@ -36,6 +36,17 @@ specific discovery issue briefly; do not call the project unregistered or repair
 the maps silently. Missing members remain registered and are unavailable, not
 candidates for automatic deletion.
 
+## Optional product specifications and development plans
+
+Only for the selected workspace with `spec.enabled: true`, follow
+[spec](../../generated/spec/SKILL.md) when documenting requirements, planning,
+implementing or resuming substantial work, or checking a plan.
+Resolve the member again when crossing
+repositories. Skip this flow for routine edits and general questions.
+Missing or disabled settings require no prompt, framework scan or plan files.
+Always respect the repository's own instructions. Only explicit `spec init`
+or `project-init` can configure this workflow.
+
 ## Enter a Related Project When Needed
 
 Use the map to follow a task across repositories, such as tracing a frontend

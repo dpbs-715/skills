@@ -25,6 +25,7 @@ const COMMANDS: Record<string, Command> = {
   handoff: { summary: 'Manual project checkpoints: save <id> --input - | list [--all] | resume|continue|done [id] [--cwd <path>] [--workspace <name>]', run: async args => (await import('./commands/handoff.ts')).run(args) },
   feedback: { summary: 'Control and save private local skill feedback', run: async args => (await import('./commands/feedback.ts')).run(args) },
   project: { summary: 'Discover related repositories and manage local workspace maps', run: async args => (await import('./commands/project.ts')).run(args) },
+  spec: { summary: 'Workspace plans: init [--disable] [--framework <name>] [--storage <type> [--owner <member>] [--directory <path>]] | discover | list [--all] | resume <id> | new <id> [--title <title>] | decision <id> --what <choice> --why <reason> [--phase <phase>] [--evidence <ref>] [--result <result>] | archive <id>. Use --cwd <path> and --workspace <name> for scope, --use <candidate> for existing plans.', run: async args => (await import('./commands/spec.ts')).run(args) },
 }
 
 function noArgs(run: () => Promise<void>): Command['run'] {

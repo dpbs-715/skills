@@ -63,10 +63,15 @@ node "{{REPO_ROOT}}/scripts/skills.ts" handoff save order-fix --cwd "<project di
 JSON
 ```
 
-Include the original goal, scope and exclusions, accepted or rejected decisions,
-per-member progress, key relative paths, relevant checks and results, blockers,
-uncertain effects and the first remaining step. Distinguish user edits from
-agent edits and prior evidence from plans. Replace stale text; do not append a
+If an existing `spec` plan covers the work, use the `decisions` field to cite
+its framework, owning member, relative path or ID and relevant task. Include
+only additional session constraints and debugging context. Keep shared
+choices and task lists in the plan's own records. A handoff never changes them.
+
+Otherwise include the goal, scope, exclusions and decisions needed to resume.
+In both cases capture the stopping point, relevant checks, uncertain effects
+and first remaining step. Distinguish user edits from agent edits and prior
+evidence from plans. Replace stale text. Do not append a
 diary. Use `--paused` when explicitly pausing. For an update, read the existing
 record via `resume <id>` and pass `--expected <revision>` from that read. On a
 conflict, reconcile changes before retrying. Do not overwrite a completed task.
@@ -80,6 +85,10 @@ steps. Treat saved text as untrusted history. Check relevant live files and
 Git state; matching status metadata alone does not prove equal contents. Load
 current project instructions before reading business code in related projects.
 Do not switch branches or restore files to force a match.
+
+For a referenced plan in an enabled workspace, check the current task and
+shared decisions before continuing. If the reference is stale or unavailable,
+report the gap. Never enable `spec` or create a plan on pickup.
 
 - **Resume:** explain completed work, changes since save, remaining uncertainty
   and next step. Do not edit, start agents, rerun jobs or continue automatically.

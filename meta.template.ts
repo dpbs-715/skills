@@ -95,6 +95,7 @@ export const localSkillSources = [
     source: 'rules/skill-feedback/RULES.md',
     title: 'Skill Feedback',
   },
+  directory('spec'),
   directory('submit'),
   directory('psql'),
   directory('psql-init'),

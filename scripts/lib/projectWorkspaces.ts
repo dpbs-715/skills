@@ -8,6 +8,7 @@ import process from 'node:process'
 import { parse, stringify } from 'yaml'
 
 import { homePath } from './symlink.ts'
+import { type SpecConfig, validateSpec } from './spec/config.ts'
 import { type ProjectBindings, resourceNames, type WorkspaceResources, validateProjectBindings, validateResources } from './integrationContracts.ts'
 import { pathExists, repoRoot } from './utils.ts'
 
@@ -26,6 +27,7 @@ export interface ProjectWorkspace {
   description?: string
   projects: Record<string, WorkspaceProject>
   resources?: WorkspaceResources
+  spec?: SpecConfig
 }
 
 interface WorkspaceEntry {
@@ -63,7 +65,7 @@ function text(value: unknown, label: string): string {
 
 export function validateWorkspace(value: unknown): ProjectWorkspace {
   const input = object(value, 'Workspace')
-  fields(input, ['name', 'description', 'projects', 'resources'], 'workspace')
+  fields(input, ['name', 'description', 'projects', 'resources', 'spec'], 'workspace')
   const resources = input.resources === undefined ? undefined : validateResources(input.resources)
   const name = text(input.name, 'Workspace name')
   if (!identifier.test(name))
@@ -105,7 +107,8 @@ export function validateWorkspace(value: unknown): ProjectWorkspace {
         throw new Error(`Project ${key} has an invalid dependency: ${dependency}`)
     }
   }
-  return { name, ...(description === undefined ? {} : { description }), projects, ...(resources ? { resources } : {}) }
+  const spec = input.spec === undefined ? undefined : validateSpec(input.spec, projects)
+  return { name, ...(description === undefined ? {} : { description }), projects, ...(resources ? { resources } : {}), ...(spec ? { spec } : {}) }
 }
 
 export function parseWorkspace(source: string): ProjectWorkspace {
@@ -208,6 +211,7 @@ export async function discoverWorkspaces(cwd: string, root = repoRoot()) {
     ...result,
     workspaces: result.workspaces.map(entry => ({
       file: entry.file, name: entry.name, description: entry.description, projects: entry.projects,
+      ...(entry.workspace.spec ? { spec: entry.workspace.spec } : {}),
     })),
   }
 }
@@ -265,6 +269,8 @@ export async function saveWorkspace(value: unknown, { root = repoRoot(), replace
     throw new Error(`Workspace name mismatch in ${file}`)
   if (expected !== undefined && JSON.stringify(previous) !== expected)
     throw new Error('Workspace changed; reload it before retrying the update')
+  // A membership-only replacement must not silently disable Spec or orphan its owner.
+  if (previous?.spec && !workspace.spec) workspace.spec = validateSpec(previous.spec, workspace.projects)
 
   const identities = new Set<string>()
   for (const [key, project] of Object.entries(workspace.projects)) {

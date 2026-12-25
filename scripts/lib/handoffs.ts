@@ -4,7 +4,7 @@ import { parse, stringify } from 'yaml'
 import { withFileLock, writeAtomic } from './atomicFiles.ts'
 import { captureRepositories, compareRepositories, digest, handoffScope, type RepositoryState } from './handoffScope.ts'
 import { readKnowledgeText } from './knowledge.ts'
-import { privateDirectory, regularFileExists } from './privateFiles.ts'
+import { containsCredentials, privateDirectory, regularFileExists } from './privateFiles.ts'
 import { pathExists, repoRoot } from './utils.ts'
 
 const retentionMs = 30 * 24 * 60 * 60 * 1000
@@ -33,7 +33,7 @@ function renderBody(input: unknown) {
     return value.trim()
   }
   const body = [`# ${field('goal')}`, ...Object.entries(sections).map(([key, title]) => `## ${title}\n\n${field(key)}`)].join('\n\n') + '\n'
-  if (/-----BEGIN [^\n]*PRIVATE KEY-----|:\/\/[^\s/]+:[^\s/]+@|\b(?:password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S+|\bBearer\s+\S+/i.test(body))
+  if (containsCredentials(body))
     throw new Error('Remove possible credentials from the handoff summary')
   return body
 }

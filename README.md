@@ -69,6 +69,7 @@ a conversion. See [Rendering and linking](docs/linking.md) and
 | [review-pr](skills/review-pr/SKILL.md) | Review PRs/MRs and merge when the required checks pass. |
 | [server-ops](skills/server-ops/SKILL.md) | Inspect logs, diagnose incidents, and perform authorized maintenance through local SSH. |
 | [skill-audit](skills/skill-audit/SKILL.md) | Audit maintained skills, rules and roles. Present numbered proposals first and change only items the user selects. |
+| [spec](skills/spec/SKILL.md) | Document product requirements, track development plans and resume work. Read existing OpenSpec, Spec Kit and Superpowers documents in place. |
 | [submit](skills/submit/SKILL.md) | Take existing changes through an Issue, branch, commit/push, and PR/MR, optionally reviewing and merging. |
 | [team-workflow](skills/team-workflow/SKILL.md) | Coordinate approved teams for collaboration, competing proposals, parallel coverage or adversarial review. |
 | [typesafe-ai](vendor/typesafe-ai-skills/skills/typesafe-ai/SKILL.md) | Build typed AI decision workflows with TypeSafe's System One models (vendored). |
@@ -147,9 +148,24 @@ pnpm skills validate  # read-only checks of sources, packages, locks, references
 pnpm skills note      # search, list, add or reindex private vault notes
 pnpm skills release   # list, save or clean local release records by SSH alias
 pnpm skills handoff   # manage manual project checkpoints (save, list, resume, continue, done, delete)
+pnpm skills spec      # explicitly configure workspace planning, track changes and resume work
 pnpm skills feedback  # enable, disable, check, or save private local skill feedback
 pnpm skills project   # discover related repositories and manage private workspace maps
 ```
+
+`spec` defaults to off. Use `/spec init` in a registered project
+or opt in during `/project-init`. [Choose the storage and framework](skills/spec/references/initialization.md)
+once. Use `/spec list`, `/spec resume` or `/spec continue` to find work,
+review its status or pick it up. Existing framework documents stay in place.
+The [native layout](skills/spec/references/frameworks/native.md) keeps current
+product documentation in `docs/product/`. `spec new` creates a draft
+`docs/.spec/changes/<id>/plan.md`. Describe complex proposals in `spec.md`
+beside the plan. Archiving moves the change to `docs/.spec/archive/YYYY/MM/<id>/`
+and leaves product documentation in place.
+Edit shared progress and task checkboxes directly in Markdown.
+Use `spec decision` for key trade-offs in `decisions.tsv` and `spec archive`
+to move a closed change.
+See [native tracking](skills/spec/references/tracking.md) for examples.
 
 Use `/handoff` to save a task, `/handoff list` to find open tasks, and
 `/handoff resume` to restore context without acting. `/handoff continue` asks

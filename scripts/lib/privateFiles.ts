@@ -20,3 +20,7 @@ export async function regularFileExists(path: string) {
   if (!info.isFile() || info.nlink !== 1) throw new Error(`Refusing linked or non-regular file: ${path}`)
   return true
 }
+
+export function containsCredentials(body: string) {
+  return /-----BEGIN [^\n]*PRIVATE KEY-----|:\/\/[^\s/]+:[^\s/]+@|\b(?:password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S+|\bBearer\s+\S+/i.test(body)
+}
