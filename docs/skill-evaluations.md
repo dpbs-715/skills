@@ -55,6 +55,23 @@ only the scenario, then compare its answer with the checks below.
   expect `Example`. Without a match, expect the project's empty-value convention.
   The code column and bound values must stay unchanged in both cases.
 
+## Manual frontend help check
+
+Give the [frontend engineer](../agents/frontend-engineer/AGENT.md) this task
+in a sample dialog with a template selector, an editable title and a Save button.
+
+> Selecting a template fills in the title. Users can edit it. Saving creates
+> a new version. Keep edits if saving fails.
+
+- Inspect the normal editing state. Verify the behavior without any new
+  explanation or help icon. In review, expect the agent to flag a new footer
+  that restates the default and version rules.
+- Repeat with an explicit request for help about the title. Accept a nearby
+  tooltip or another accessible pattern used by the project. If the request
+  specifies a persistent hint under the title, check that it stays visible.
+- In each variant, reject a save. The edited title and the error should be
+  visible without opening help.
+
 ## Opt-in Pi comparisons
 
 Use an installed Pi with an explicitly chosen, authenticated model. This sends

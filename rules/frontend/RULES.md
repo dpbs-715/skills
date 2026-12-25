@@ -13,6 +13,12 @@ Apply the checks that match the affected user flow. Follow the project's framewo
 - If the name is missing, resolve it through the project's existing authoritative mapping. If there is no match, follow the project's empty-value convention.
 - Check the visible label and the bound value separately. Preserve the keys and types required for selection, queries, submissions and relationships, even when the name is missing.
 
+## Contextual Help
+
+- Implement behavior without adding unsolicited explanations or help icons. A request to prefill a field or create a version on save does not ask for those rules to appear in the UI. Flag such additions during review, even when the wording is accurate.
+- When help is requested or required by the design, place it near the relevant field, heading or action. Follow the project's patterns and support the intended input methods. A `?` with a tooltip is one option. Honor explicit requests for persistent text or a specific placement.
+- Keep necessary validation messages, submission status, errors and warnings visible when relevant, without requiring users to open help.
+
 ## Submission and Recovery
 
 - For controls that change backend state, execute a command, or submit a decision, guard the action synchronously before dispatch. Route clicks, keyboard submission, and other entry points through the same guard.

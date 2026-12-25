@@ -18,9 +18,9 @@ and pull requests.
 
 The [frontend engineer](../agents/frontend-engineer/AGENT.md) follows the
 [frontend rules](../rules/frontend/RULES.md) for component reuse, display labels
-and bound values, submission guards, loading, confirmation, recovery and flow
-verification. Vue component API work can use `vue`. Component typing and
-review can use `vue-best-practices`.
+and bound values, contextual help, submission guards, loading, confirmation,
+recovery and flow verification. Vue component API work can use `vue`.
+Component typing and review can use `vue-best-practices`.
 Routine copy-only edits need no specialist.
 
 The [backend engineer](../agents/backend-engineer/AGENT.md) follows the
