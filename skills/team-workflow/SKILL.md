@@ -1,6 +1,6 @@
 ---
 name: team-workflow
-description: "Use for /team-workflow, $team-workflow, requests for subagents, independent review, competing solutions (Arena), parallel coverage (Swarm), adversarial review (Interrogate), or a team proposed by agent-routing. Confirm one task-specific plan before launch. Skip ordinary direct role use, solo comparisons and routine reviews."
+description: "Use for /team-workflow, $team-workflow, requests for subagents, independent review, competing solutions (Arena), parallel deliverables or coverage (Swarm), adversarial review (Interrogate), or a team proposed by agent-routing. Confirm one task-specific plan before launch. Skip ordinary direct role use, solo comparisons and routine reviews."
 ---
 
 # Team Workflow
@@ -20,8 +20,13 @@ before proposing assignments. Counts below are suggestions, excluding the lead.
 | --- | --- | --- |
 | [Collaboration](references/collaboration.md) | Different responsibilities contribute to one result | Smallest useful set of roles |
 | [Arena](references/arena.md) | Independent candidates solve the same problem | 3 |
-| [Swarm](references/swarm.md) | Separate slices must cover a defined scope | Based on independent slices |
+| [Swarm](references/swarm.md) | Produce independently checkable items or cover a defined scope | Based on independent slices |
 | [Interrogate](references/interrogate.md) | Challenge one design or implementation from different angles | 2–3, or 1 for a single independent check |
+
+For Collaboration and Swarm, start with what the user can accept independently.
+Give each deliverable one owner for research, production, self-checks and
+corrections. One worker can own several items. Split stages only when
+specialist expertise, a dependency or an independent check warrants a handoff.
 
 Combine modes only for distinct requested outcomes. Include all phases in one
 plan. Work directly if there is no useful independent assignment.
@@ -59,9 +64,13 @@ plan. Work directly if there is no useful independent assignment.
   candidates have distinct slots even when their roles match.
 - Run independent tasks within host limits. Isolate concurrent writers in
   separate worktrees or serialize them. Never have two writers in one checkout.
-  The lead checks prerequisites before dependent work, integrates the result
-  and verifies it against the latest authorized scope. If the user changes
-  scope, update affected assignments before accepting their results.
+  The lead checks prerequisites before dependent work, integrates accepted
+  outputs and verifies the combined result. If the user changes scope, update
+  affected assignments before accepting their results.
+- The lead independently checks each deliverable against the agreed criteria.
+  When corrections are in scope, return defects to the original owner with
+  evidence and the expected result. Avoid taking over the owner's work during
+  review. Recheck the revised output and any affected integration.
 - Collect actual evidence, changes, skills used, checks and unresolved issues.
   Resolve disagreements against the requirements, sources and tests, not votes.
   The lead alone adjudicates; do not dispatch a separate judge or tie-breaker.
@@ -69,6 +78,10 @@ plan. Work directly if there is no useful independent assignment.
 - On launch or execution failure, stop further dispatch and report the failure
   and missing coverage. Preserve completed results. Never silently replace a
   worker or count incomplete, blocked or cancelled work as a pass.
+- If an owner becomes unavailable or repeated corrections stall, explain the
+  blocker and propose a handoff. Confirm changes outside the approved plan
+  before proceeding. Give the next owner the current brief, artifacts, checks
+  and unresolved issue.
 
 ## Role configuration
 

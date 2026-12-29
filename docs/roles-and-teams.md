@@ -145,6 +145,12 @@ These are modes of one skill, not separate commands.
 | [Swarm](../skills/team-workflow/references/swarm.md) | Split a permission audit across all modules. | Account for every slice, including gaps. |
 | [Interrogate](../skills/team-workflow/references/interrogate.md) | Challenge this design for duplicate writes and lost acknowledgments. | Validate counterexamples against evidence. |
 
+For parallel production, divide work by what can be accepted independently.
+For example, one person or agent can own several complete manual sections,
+including their screenshots, layout and corrections. The lead checks the
+sections and their integration. Split a section across roles only when it
+needs specialist work, a real dependency or an independent check.
+
 Routing may **propose** a team. Before launching, agree on the mode, subagent
 count (excluding the lead), assignments and models in one exchange. A complete,
 authorized request is sufficient. Direct work needs no team prompt. Model

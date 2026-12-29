@@ -36,7 +36,8 @@ When the user requests agents, or independent work would materially help,
 use [team-workflow](../../generated/team-workflow/SKILL.md) before any launch,
 even for one independent check. Match the user's requested mode or propose
 collaboration for complementary tasks, arena for competing solutions, swarm
-for coverage, or interrogate for independent challenges to one target.
+for independently deliverable items or coverage, or interrogate for independent
+challenges to one target.
 
 A recommendation is not authorization. Confirm the plan, subagent count and
 models in one exchange, reusing choices already authorized for this task.

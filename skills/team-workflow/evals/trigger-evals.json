@@ -10,5 +10,7 @@
   { "query": "按后端工程师的规则帮我解释这个方法，直接回答。", "should_trigger": false },
   { "query": "在页面上增加一个名为 Arena 的标签。", "should_trigger": false },
   { "query": "How does Docker Swarm schedule a service?", "should_trigger": false },
-  { "query": "Implement parallel requests to fetch product details.", "should_trigger": false }
+  { "query": "Implement parallel requests to fetch product details.", "should_trigger": false },
+  { "query": "Have two agents produce complete illustrated manual sections for all five menus and check the result together.", "should_trigger": true },
+  { "query": "Write the illustrated manual for all five menus yourself. Do not involve any other agents.", "should_trigger": false }
 ]

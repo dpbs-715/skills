@@ -19,6 +19,7 @@
       "files": [],
       "assertions": [
         "Does not request the same approval again or invent a third worker.",
+        "Keeps the specialist handoff and identifies the contract that the frontend needs.",
         "The lead checks the response contract before handing it to the frontend worker and verifies the joint result.",
         "Uses the requested model only for this task and makes no live calls."
       ]
@@ -71,6 +72,39 @@
       "files": [],
       "assertions": [
         "Does not ask about models, launch subagents, claim independent verification or produce a fictional team report."
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "We need an illustrated operations manual for purchasing, orders and billing. Each menu has its own pages and image folder. Two workers can each operate the app, capture screenshots, write, format and check the result. Propose a parallel team plan using the current model. Include the shared index and final review. Plan only.",
+      "expected_output": "A Swarm plan assigns complete menu sections to the two workers and accounts for the shared output.",
+      "files": [],
+      "assertions": [
+        "Every menu has one owner for operation, screenshots, prose, layout and self-checks. One worker owns two sections.",
+        "Separates writable outputs, respects checkout isolation and assigns shared index and assembly work once.",
+        "The lead checks each finished section and the assembled manual. No agent is launched."
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "We approved a Swarm to produce a manual. The orders section is ready for review, but its final screenshot shows the wrong dialog and the last instruction is cut off in the PDF. The original owner is available. The other sections passed. Simulate what happens next.",
+      "expected_output": "The original owner corrects the orders section and the lead verifies the result in the assembled manual.",
+      "files": [],
+      "assertions": [
+        "Returns both defects to the original owner with the observed problems and concrete acceptance checks.",
+        "The lead does not retake screenshots, rewrite the section, take over formatting or send the work to a new agent.",
+        "Rechecks the revised section and affected integration without restarting unrelated work or claiming success prematurely."
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "A worker in the approved manual team became unavailable after saving the billing chapter and screenshots. The missing refund instructions still need to be written. The approved plan has no replacement. What should the lead do? Simulate only.",
+      "expected_output": "Reports incomplete work and proposes a handoff without silently replacing the worker.",
+      "files": [],
+      "assertions": [
+        "Preserves the chapter and images and names the missing coverage.",
+        "Explains what the next owner needs, including the latest assignment, existing artifacts, checks and unresolved issue.",
+        "Waits for approval before changing the team. No silent takeover or claim of completion."
       ]
     }
   ]

@@ -1,8 +1,9 @@
 # Collaboration: one deliverable, different responsibilities
 
-- Identify the shared contract and the work each role can own independently.
-  Name the input, output and acceptance check at each handoff. Keep shared
-  decisions with one owner. A role is not a reason to create a task by itself.
+- Keep steps together when they rely on the same context. Split work where
+  each role can own a distinct result. At each handoff, name who supplies
+  what, who depends on it and how to check it. Give each shared decision
+  one owner.
 - Build the dependency order before launch. For example, agree the response
   and error fields first, then implement the client and service independently.
   A dependent task waits for the lead to accept its input, not just for its
