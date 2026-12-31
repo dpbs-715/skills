@@ -65,6 +65,8 @@ export interface MarkdownSectionTarget {
   file: string
   kind: 'markdown-section'
   preferExisting?: readonly string[]
+  /** Pi Roam stops at the first readable file even if it is empty. */
+  includeEmpty?: boolean
   section: string
   source: string
 }

@@ -40,7 +40,7 @@ Target instructions, skills, roles, MCP configuration candidates, and Serena
 settings are discovered from live files when needed; discovery does not connect
 tools, copy credentials, or expand permissions.
 
-After `pnpm skills link`, Codex, Pi, and Antigravity receive the short
+After `pnpm skills link`, Codex, Pi CLI, Pi Roam, and Antigravity receive the short
 `rules/project-workspaces/ENTRY.md` in a managed global instruction section, and
 Claude Code and OpenCode receive `project-workspaces.md` in their rule
 directories (see [Rendering and linking](linking.md)). These are model

@@ -46,10 +46,18 @@ test('clean offline install, re-link and cleanup use the complete shared catalog
   }
   const destination = (path: string) => join(home, path.slice(2))
   for (const row of shared.linkTargets) {
+    if (row.kind === 'skill' && row.dir === '~/.config/pi/skills') continue
     const path = 'file' in row ? dirname(row.file) : row.dir
     assert.ok(path.startsWith('~/'))
     await mkdir(destination(path), { recursive: true })
   }
+  const roam = join(home, '.config/pi')
+  const override = join(roam, 'AGENTS.override.md')
+  const fallback = join(roam, 'AGENTS.md')
+  assert.ok(await pathExists(roam))
+  await writeFile(override, '') // Roam stops at the first readable file, even when empty.
+  await writeFile(fallback, 'Personal fallback\n')
+  await writeFile(join(home, '.pi/agent/AGENTS.override.md'), '')
   const external = join(base, 'external')
   await mkdir(external)
   const foreign = join(home, '.pi/agent/skills/foreign')
@@ -67,6 +75,12 @@ test('clean offline install, re-link and cleanup use the complete shared catalog
   const old = `Personal instructions\n\n\n<!-- skills-managed:communication-rules:start -->\n${body}\n<!-- skills-managed:communication-rules:end -->\n`
   await writeFile(instructions, old)
   await cli('link')
+  const cliRules = await readFile(join(home, '.pi/agent/AGENTS.md'), 'utf8')
+  assert.match(cliRules, /skills-managed:agent-routing:start/)
+  assert.equal(await readFile(override, 'utf8'), cliRules)
+  assert.equal(await readFile(fallback, 'utf8'), 'Personal fallback\n')
+  assert.equal(await readlink(join(roam, 'skills/dcr')), join(root, 'generated/dcr'))
+  assert.equal(await pathExists(join(roam, 'agents')), false)
   assert.match(await cli('status'), /untracked: .*\.codex\/AGENTS.md#communication-rules/)
   const before = await readFile(instructions)
   const adopted = await cli('link', '--adopt-matching-sections')
@@ -143,4 +157,7 @@ test('clean offline install, re-link and cleanup use the complete shared catalog
   assert.equal(await readlink(foreign), external)
   assert.equal(await readFile(join(foreign, 'SKILL.md'), 'utf8'), 'External installation')
   assert.equal(await pathExists(join(home, '.pi/agent/skills/dcr')), false)
+  assert.equal(await pathExists(join(roam, 'skills/dcr')), false)
+  assert.equal(await readFile(override, 'utf8'), '')
+  assert.equal(await readFile(fallback, 'utf8'), 'Personal fallback\n')
 })

@@ -34,8 +34,9 @@ function sectionRange(content: string, section: string): [number, number] | unde
 export async function instructionFile(target: MarkdownSectionTarget): Promise<string> {
   for (const name of target.preferExisting ?? []) {
     const candidate = join(dirname(target.file), name)
-    if (await pathExists(candidate) && (await readFile(candidate, 'utf8')).trim())
-      return candidate
+    if (!await pathExists(candidate)) continue
+    const content = await readFile(candidate, 'utf8')
+    if (target.includeEmpty || content.trim()) return candidate
   }
   return target.file
 }

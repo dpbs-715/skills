@@ -1,7 +1,7 @@
 # Personal Agent Skills
 
 Personal rules, skills, and specialist roles for AI coding agents (Claude Code,
-Codex, OpenCode, Pi, Kimi Code, and Antigravity). Sources live in this checkout;
+Codex, OpenCode, Pi CLI, Pi Roam, Kimi Code, and Antigravity). Sources live in this checkout;
 `pnpm skills link` renders them and installs them into each tool.
 
 ## Install on Another Computer
@@ -80,8 +80,9 @@ a conversion. See [Rendering and linking](docs/linking.md) and
 ### Rules and Knowledge
 
 These documents are rendered as skills. Claude Code and OpenCode also load
-the configured always-on rules. Codex, Pi, and Antigravity receive four of
-those rules through managed instructions. See [Rendering and linking](docs/linking.md).
+the configured always-on rules. Codex, Pi CLI, Pi Roam, and Antigravity receive
+four of those rules through managed instructions. See [Rendering and linking](docs/linking.md),
+including [Pi Roam on remote machines](docs/linking.md#pi-roam).
 
 | Skill | Source | Purpose |
 | --- | --- | --- |

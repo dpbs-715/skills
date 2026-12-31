@@ -2,9 +2,11 @@ import type { DocumentSkillSource, LinkTarget, MarkdownSectionTarget } from './m
 
 const sections = ['communication-rules', 'agent-routing', 'project-workspaces', 'skill-feedback']
 
-const contextHosts: Pick<MarkdownSectionTarget, 'file' | 'preferExisting'>[] = [
+const piInstructions = ['AGENTS.override.md', 'AGENTS.md', 'AGENTS.MD', 'CLAUDE.md', 'CLAUDE.MD']
+const contextHosts: Pick<MarkdownSectionTarget, 'file' | 'preferExisting' | 'includeEmpty'>[] = [
   { file: '~/.codex/AGENTS.md', preferExisting: ['AGENTS.override.md'] },
-  { file: '~/.pi/agent/AGENTS.md', preferExisting: ['AGENTS.override.md', 'AGENTS.md', 'AGENTS.MD', 'CLAUDE.md', 'CLAUDE.MD'] },
+  { file: '~/.pi/agent/AGENTS.md', preferExisting: piInstructions },
+  { file: '~/.config/pi/AGENTS.md', preferExisting: piInstructions, includeEmpty: true },
   { file: '~/.gemini/GEMINI.md' },
 ]
 
@@ -30,6 +32,7 @@ export function createLinkTargets(installable: readonly string[], alwaysOn: read
     },
     { dir: '~/.codex/skills', kind: 'skill', include: context },
     { dir: '~/.pi/agent/skills', kind: 'skill', include: context },
+    { dir: '~/.config/pi/skills', kind: 'skill', include: context, createIfParentExists: true },
     { dir: '~/.kimi-code/skills', kind: 'skill', include: installable },
     { dir: '~/.config/opencode/skills', kind: 'skill', include: normal },
     { dir: '~/.config/opencode/rules', kind: 'rule', include: alwaysOn },

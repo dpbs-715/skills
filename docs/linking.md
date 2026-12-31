@@ -73,8 +73,9 @@ The host layout builder derives two filtered lists used by `linkTargets`:
   Used for Claude Code and OpenCode skill directories, which receive those
   rules through their rule directories instead.
 - `context`: `installableSkills` minus `communication-rules`,
-  `agent-routing`, `project-workspaces`, and `skill-feedback` (managed sections). Used for Codex, Pi, Antigravity, and `~/.agents/skills`,
-  which receive those four through managed global instruction sections. Their
+  `agent-routing`, `project-workspaces`, and `skill-feedback` (managed sections).
+  Used for Codex, Pi CLI, Pi Roam, Antigravity, and `~/.agents/skills`. The
+  hosts receive those four through managed global instruction sections. Their
   generated bundles still exist and are read by path when needed.
 
 ## Skill Sources and Rendering
@@ -126,13 +127,15 @@ what it receives. The shared defaults are:
 | Destination | Kind | Receives |
 | --- | --- | --- |
 | `~/.codex/AGENTS.md` | markdown-section | Full communication rules plus short discovery, routing, and feedback entries; prefers an existing nonempty `AGENTS.override.md`. |
-| `~/.pi/agent/AGENTS.md` | markdown-section | Same four sections; prefers the first existing nonempty file among `AGENTS.override.md`, `AGENTS.md`, `AGENTS.MD`, `CLAUDE.md`, `CLAUDE.MD`. |
+| `~/.pi/agent/AGENTS.md` | markdown-section | Pi CLI: same four sections; prefers the first existing nonempty file among `AGENTS.override.md`, `AGENTS.md`, `AGENTS.MD`, `CLAUDE.md`, `CLAUDE.MD`. |
+| `~/.config/pi/AGENTS.md` | markdown-section | Pi Roam: same sections and file order as Pi CLI, but an empty file also takes precedence. |
 | `~/.gemini/GEMINI.md` | markdown-section | Same four sections for Antigravity. |
 | `~/.gemini/config/skills` | skill | `context`; Antigravity App, CLI, and IDE. Sets `createIfParentExists`. |
 | `~/.gemini/config/agents` | agent | Antigravity role definitions. |
 | `~/.gemini/config/config.json` | json-array | Offers opt-in desktop `read_file` grants for `skills/`, `agents/`, `rules/`, and `generated/` under the checkout. |
 | `~/.codex/skills` | skill | `context` |
-| `~/.pi/agent/skills` | skill | `context` |
+| `~/.pi/agent/skills` | skill | `context`; Pi CLI. |
+| `~/.config/pi/skills` | skill | `context`; Pi Roam. Sets `createIfParentExists`. |
 | `~/.kimi-code/skills` | skill | All `installableSkills`, including the shared rule skills. |
 | `~/.config/opencode/skills` | skill | `normal` |
 | `~/.config/opencode/rules` | rule | `alwaysOnInstructionSkills` as `<skill>.md` |
@@ -142,7 +145,7 @@ what it receives. The shared defaults are:
 | `~/.claude/agents` | agent | Claude Code role definitions. |
 | `~/.kimi-code/agents` | agent | Kimi Code role definitions. |
 | `~/.config/opencode/agents` | agent | OpenCode role definitions. |
-| `~/.pi/agent/agents` | agent | Pi role definitions. |
+| `~/.pi/agent/agents` | agent | Pi CLI extension role definitions, not used by Roam. |
 | `~/.claude/skills` | skill | `normal` |
 | `~/.claude/rules` | rule | `alwaysOnInstructionSkills` as `<skill>.md` |
 
@@ -181,8 +184,8 @@ may still include it. Check existing broad grants manually.
 
 - Skill directories are linked only when they already exist, unless the row
   sets `createIfParentExists: true`; then the directory is created only when its
-  immediate parent exists. The Antigravity skill row opts in, so linking may
-  create `~/.gemini/config/skills` but never `~/.gemini/config` itself.
+  immediate parent exists. Pi Roam and Antigravity opt in: linking may create
+  `~/.config/pi/skills` and `~/.gemini/config/skills`, but not their parents.
 - Rule directories, agent directories, JSON config files, and managed Markdown
   files are created or updated only when their parent directory exists.
 - Missing default skill directories are skipped. For example, deleting
@@ -195,7 +198,7 @@ invoked only at the model's discretion. Skills in `alwaysOnInstructionSkills`
 are therefore linked as rules and excluded from `~/.claude/skills`. OpenCode
 receives the same split, plus the `instructions` glob in `opencode.json`.
 
-Codex, Pi, and Antigravity receive the communication rules in full and short
+Codex, Pi CLI, Pi Roam, and Antigravity receive the communication rules in full and short
 managed entries for project discovery, role routing, and skill feedback; those
 entries load the full generated skill by path when needed. The engineering and
 problem-solving rules remain ordinary skills there. Kimi Code receives every
@@ -216,6 +219,35 @@ task-triggered by design.
   only one Codex-scanned user location when possible.
 - **Foreign installations:** the linker preserves symlinks it does not own and
   leaves installation settings to the manager that owns them, such as CC Switch.
+
+### Pi Roam
+
+Roam reads skills from the machine where the conversation works. Its
+[prompt plugin](https://github.com/earendil-works/pi/blob/58ac65df2476a35430267a9d0c77fb9f9cb9a5a4/apps/roam/plugins/prompt/README.md)
+follows symlinks, checks project skills before `~/.config/pi/skills` and
+`~/.agents/skills`, and keeps the first match per name. It does not scan
+`~/.pi/agent/skills`. Do not point the whole `skills/` directory at `generated/`:
+that would also advertise role-only skills and duplicate the managed rules.
+
+- Run `pnpm skills link` where `~/.config/pi` exists. With an explicit
+  `linkTargets` selection, include `~/.config/pi/skills` and all four
+  `~/.config/pi/AGENTS.md#<section>` keys, as for Pi CLI above. No `agents/`
+  directory is needed: [roles](roles-and-teams.md) use the index and source files.
+- Check the session's **Settings → Skills** (Home folder skills) and
+  **AGENTS.md files** for paths and skipped entries. Type `@` in the composer
+  to pick a skill; `/` selects prompt templates, not skills.
+- A phone or browser connected to Roam needs no installation. **This device**
+  is the machine running the Roam server. For an SSH or Radius machine, install
+  this checkout and the needed tools under the working account there. Create
+  `~/.config/pi` first if absent, then link on that machine. Do not copy
+  `generated/`, local installation records, private notes or credentials.
+- By default a remote conversation can receive **both** machines' global
+  instructions, but its file and shell tools use the working machine. To avoid
+  server-only absolute paths, use **Override here** under **AGENTS.md files**
+  for the remote project, turn off **Home folder on this Pi's machine**, and
+  keep **Home folder on the session's machine** and **Working folder and parents**
+  on. This excludes all server-global file instructions for that project, not
+  just this repository's sections. Leave the global setting alone.
 
 ## Unlinking
 

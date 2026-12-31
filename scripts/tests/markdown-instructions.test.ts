@@ -13,6 +13,8 @@ import { ensureMarkdownSection, removeMarkdownSections } from '../lib/markdownIn
 import type { MarkdownSectionTarget } from '../lib/metaTypes.ts'
 
 const { linkTargets, localSkillSources } = await loadConfig(undefined, true)
+const contextFiles = ['~/.codex/AGENTS.md', '~/.pi/agent/AGENTS.md', '~/.config/pi/AGENTS.md', '~/.gemini/GEMINI.md']
+const contextSkills = ['~/.codex/skills', '~/.pi/agent/skills', '~/.config/pi/skills', '~/.agents/skills', '~/.gemini/config/skills']
 const temporaryPaths: string[] = []
 
 async function fixture() {
@@ -122,7 +124,7 @@ test('linkAll and unlinkAll handle global sections and leave missing host direct
 })
 
 test('default targets bootstrap discovery, routing, and feedback for context and rule-based hosts', () => {
-  for (const file of ['~/.codex/AGENTS.md', '~/.pi/agent/AGENTS.md', '~/.gemini/GEMINI.md']) {
+  for (const file of contextFiles) {
     for (const section of ['agent-routing', 'project-workspaces', 'skill-feedback']) {
       assert.ok(linkTargets.some(target => target.kind === 'markdown-section'
         && target.file === file && target.section === section
@@ -136,7 +138,7 @@ test('default targets bootstrap discovery, routing, and feedback for context and
     assert.ok(target.include.includes('project-workspaces'))
     assert.ok(target.include.includes('skill-feedback'))
   }
-  for (const dir of ['~/.codex/skills', '~/.pi/agent/skills', '~/.agents/skills', '~/.gemini/config/skills']) {
+  for (const dir of contextSkills) {
     const target = linkTargets.find(target => target.kind === 'skill' && target.dir === dir)
     assert.ok(target && target.kind === 'skill')
     assert.ok(!target.include.includes('agent-routing'))
@@ -183,12 +185,12 @@ test('feedback installs from a shared entry and leaves the existing host instruc
 test('communication rules load as context instead of optional skills on supported hosts', async () => {
   const source = localSkillSources.find(source => source.name === 'communication-rules')
   assert.ok(source && source.kind === 'document')
-  for (const file of ['~/.codex/AGENTS.md', '~/.pi/agent/AGENTS.md', '~/.gemini/GEMINI.md']) {
+  for (const file of contextFiles) {
     const target = linkTargets.find(target => target.kind === 'markdown-section' && target.file === file && target.section === 'communication-rules')
     assert.ok(target && target.kind === 'markdown-section')
     assert.equal(target.source, source.source)
   }
-  for (const dir of ['~/.codex/skills', '~/.pi/agent/skills', '~/.agents/skills', '~/.claude/skills', '~/.config/opencode/skills', '~/.gemini/config/skills']) {
+  for (const dir of [...contextSkills, '~/.claude/skills', '~/.config/opencode/skills']) {
     const target = linkTargets.find(target => target.kind === 'skill' && target.dir === dir)
     assert.ok(target && target.kind === 'skill')
     assert.ok(!target.include.includes('communication-rules'))
@@ -220,7 +222,7 @@ test('merged document source drives every default full-text destination, includi
     if (target.kind === 'rule' && target.include.includes(override.name))
       targets.push({ ...target, dir: join(host, `rules-${index}`), include: [override.name] })
   }
-  assert.equal(targets.length, 5)
+  assert.equal(targets.length, contextFiles.length + 2)
   await linkAll({ root, targets, localSkillSources: [override] })
   for (const target of targets) {
     const path = 'file' in target ? target.file : join(target.dir, 'communication-rules.md')

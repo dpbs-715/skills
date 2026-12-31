@@ -97,14 +97,15 @@ links it into the native agent directory of each configured host. Edit
 | Claude Code | `~/.claude/agents` | Omits the native `skills` field to avoid unconditional preloading. |
 | Kimi Code | `~/.kimi-code/agents` | Uses the shared Markdown agent definition. |
 | OpenCode | `~/.config/opencode/agents` | Rendered with `mode: subagent`. |
-| Pi | `~/.pi/agent/agents` | Requires a Pi subagent extension that reads this directory; Pi does not activate roles from files alone. |
+| Pi CLI | `~/.pi/agent/agents` | Requires a Pi subagent extension that reads this directory; Pi does not activate roles from files alone. |
+| Pi Roam | No profile directory | Use the role index directly. For approved teams, use Roam's built-in subagent tools through code mode and pass role paths on the [working machine](linking.md#pi-roam). |
 | Antigravity | `~/.gemini/config/agents` | Rendered with `subagent: true` and `mainAgent: false`; the body lists explicit paths to role skills instead of assuming Claude-style preloading. No model, tool allowlist, or execution-policy override is installed. See [Antigravity compatibility](antigravity.md#native-role-format). |
 
 Every format includes paths to rule entries and on-demand skill bundles. The
 body instructs the agent to reuse loaded entries, follow only relevant topics
 and respect explicit-request restrictions. For example, PostgreSQL plan review
 can read the best-practices package without running `psql`; ordinary backend
-tasks do not request `psql` or Apifox. Codex uses the index and role sources,
+tasks do not request `psql` or Apifox. Codex and Pi Roam use the index and role sources,
 not native role files. The tests verify files and links, not model decisions.
 
 ## Role Index and Routing
@@ -123,7 +124,7 @@ model judgment, not a deterministic keyword dispatcher, and the deduplication
 of already loaded configuration is a model instruction rather than a
 programmatic recursion lock.
 
-Codex, Pi, and Antigravity receive the short `rules/agent-routing/ENTRY.md` in
+Codex, Pi CLI, Pi Roam, and Antigravity receive the short `rules/agent-routing/ENTRY.md` in
 a managed section of their global instruction file. It points directly to both
 the full routing skill and the role index so they can be read together. Claude
 Code and OpenCode receive the full

@@ -23,8 +23,8 @@ how sources are installed into agent tools, see [Rendering and linking](linking.
   Run `pnpm skills link` and `pnpm skills validate`.
 
 Communication preferences live in
-[rules/communication/RULES.md](../rules/communication/RULES.md). Codex, Pi, and
-Antigravity receive the full document in a managed global context section;
+[rules/communication/RULES.md](../rules/communication/RULES.md). Codex, Pi CLI, Pi Roam,
+and Antigravity receive the full document in a managed global context section;
 Claude Code and OpenCode receive it through their always-on rule directories;
 Kimi Code keeps it as a discoverable skill without an always-on entry. Edit the
 source and run `pnpm skills link` to refresh installed copies without replacing
@@ -350,8 +350,8 @@ The [Skill Feedback rule](../rules/skill-feedback/RULES.md) tells agents when
 and how to record a reproducible defect in a maintained skill, rule, or role,
 which fields to include, what to leave out, and when to remove a report after a
 verified fix. `pnpm skills link` installs its short entry in the global
-instructions for Codex, Pi, and Antigravity and the full rule in Claude Code and
-OpenCode rule directories; Kimi Code receives it as a discoverable skill.
+instructions for Codex, Pi CLI, Pi Roam, and Antigravity and the full rule in
+Claude Code and OpenCode rule directories; Kimi Code receives it as a discoverable skill.
 
 Enable local collection once per trusted personal checkout:
 

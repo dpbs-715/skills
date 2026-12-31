@@ -34,8 +34,11 @@ plan. Work directly if there is no useful independent assignment.
 ## Confirm once before launch
 
 1. Check what the current host can actually run without starting a trial agent.
-   In Pi use the available subagent extension; in Codex use the exposed subagent
-   tools. Do not assume either supports model selection or inheritance. If a
+   In Pi CLI use the available subagent extension; in Codex use the exposed
+   subagent tools. In Pi Roam check `api("pi__subagents__tools")` when code
+   mode is available. Use the generic role instructions below, with paths on
+   the worker's machine, not Pi CLI profiles or server-only paths.
+   Do not assume model selection or inheritance. If a
    requested model is unavailable or ambiguous, explain the issue and offer
    supported choices before launching anyone. Never silently substitute models,
    providers or a host default. If no delegation tool exists, disclose that and
