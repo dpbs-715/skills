@@ -1,49 +1,37 @@
 #!/usr/bin/env node
 import { execFile } from 'node:child_process'
+import console from 'node:console'
 import { chmod, copyFile, mkdtemp, rm } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { isAbsolute, join, resolve } from 'node:path'
 import process from 'node:process'
 import { promisify } from 'node:util'
-import { fileURLToPath } from 'node:url'
+import { serverUrl as normalizeServer } from '../../../scripts/lib/integrationContracts.ts'
 import { resolveProjectBinding } from '../../../scripts/lib/projectBindings.ts'
+import { readScreenshot, screenshotIds } from './bugScreenshots.mjs'
 
 const execFileAsync = promisify(execFile)
 const requestTimeoutMs = 10_000
 const commandTimeoutMs = 30_000
 const maxOutputBytes = 16 * 1024 * 1024
-const readOptions = new Set([
-  '--pick', '--filter', '--sort', '--search', '--search-fields', '--orderBy',
-  '--page', '--recPerPage', '--limit', '--product', '--project', '--execution',
-  '--browseType', '--filters',
+const listOptions = new Set([
+  '--fields', '--order-by', '--page', '--page-size', '--product', '--project',
+  '--execution', '--browse-type', '--filters',
 ])
-const numericOptions = new Set([
-  '--page', '--recPerPage', '--limit', '--product', '--project', '--execution',
+const numericOptions = new Set(['--page', '--page-size', '--product', '--project', '--execution'])
+const readActions = new Set([
+  'product list', 'product get', 'project list', 'project get',
+  'bug list', 'bug get', 'my bugs',
 ])
-const mySubcommands = new Set(['bugs'])
 
-function normalizeServer(server) {
-  if (/[\s\\]/.test(server))
-    throw new Error('The ZenTao server HTTP(S) URL must not contain whitespace or backslashes.')
-  let url
-  try {
-    url = new URL(server)
-  }
-  catch {
-    throw new Error('The ZenTao server must be an absolute HTTP(S) URL.')
-  }
-  if (!['http:', 'https:'].includes(url.protocol)
-      || url.username || url.password || url.search || url.hash
-      || server.includes('?') || server.includes('#')) {
-    throw new Error('The ZenTao server must be an HTTP(S) URL without credentials, query, or fragment.')
-  }
-  return `${url.origin}${url.pathname.replace(/\/+$/, '')}`
+function positiveId(value) {
+  return /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value))
 }
 
 function parseArguments(args) {
   const [action, ...rest] = args
   if (!['profiles', 'inspect', 'run'].includes(action))
-    throw new Error('Usage: connection.mjs profiles [--config path] | inspect [--root directory] [--workspace name] | run --root directory|--server URL --profile exact-key [--workspace name] [--config path] -- version|product|project|bug|my [id/options]')
+    throw new Error('Usage: connection.mjs profiles [--config path] | inspect [--root directory] [--workspace name] | run --root directory|--server URL --profile exact-key [--workspace name] [--config path] -- version|<resource> <read-action> [id/options]')
   const separator = rest.indexOf('--')
   const options = separator < 0 ? rest : rest.slice(0, separator)
   const command = separator < 0 ? [] : rest.slice(separator + 1)
@@ -70,7 +58,12 @@ function parseArguments(args) {
     if (parsed.workspace && !parsed.root)
       throw new Error('--workspace requires --root for a bound read')
     if (parsed.server) parsed.server = normalizeServer(parsed.server)
-    validateReadCommand(command)
+    if (command[0] === 'bug' && command[1] === 'screenshot') {
+      if (!parsed.root) throw new Error('Bug screenshot reads require --root.')
+      if (command.length !== 4 || !positiveId(command[2]) || !positiveId(command[3]))
+        throw new Error('Bug screenshot requires one Bug ID and one numeric image ID.')
+    }
+    else validateReadCommand(command)
   }
   return parsed
 }
@@ -81,37 +74,37 @@ function validateReadCommand(command) {
       throw new Error('The version read does not accept arguments.')
     return
   }
-  if (!['product', 'project', 'bug', 'my'].includes(command[0]))
-    throw new Error('Only version, product, project, bug, and my reads are supported.')
-  if (command[command.length - 1] === '--help') {
-    if (command.length === 2
-        || (command[0] === 'my' && command.length === 3 && mySubcommands.has(command[1])))
-      return
-    throw new Error('Unsupported help read.')
+  const [resource, action, target] = command
+  if (!readActions.has(`${resource} ${action}`))
+    throw new Error('Unsupported read action. Use product/project/bug list or get, or my bugs.')
+  if (command.length === 3 && target === '--help') return
+  if (action === 'get') {
+    if (command.length !== 3 || !positiveId(target))
+      throw new Error('Detail reads require exactly one positive numeric ID.')
+    return
   }
-  let index = 1
-  if (command[0] === 'my') {
-    if (!mySubcommands.has(command[1] ?? ''))
-      throw new Error('Only my bugs reads are supported.')
-    index = 2
-  }
-  else if (/^[1-9]\d*$/.test(command[index] ?? '')) index++
+  const seen = new Set()
+  let index = 2
   while (index < command.length) {
     const argument = command[index++]
-    if (argument === '--all') continue
     const equal = argument.indexOf('=')
     const option = equal < 0 ? argument : argument.slice(0, equal)
-    if (!readOptions.has(option))
+    if (seen.has(option)) throw new Error('Duplicate read option.')
+    seen.add(option)
+    if (argument === '--all') continue
+    if (!listOptions.has(option))
       throw new Error('Unsupported read argument. Actions and config/auth/request overrides are forbidden.')
     const value = equal < 0 ? command[index++] : argument.slice(equal + 1)
     if (!value || value.startsWith('-') || value.includes('\0'))
       throw new Error('Every read option requires a nonempty value that is not another option.')
-    if (numericOptions.has(option) && !/^[1-9]\d*$/.test(value))
-      throw new Error('Scope, pagination, and limit options require positive integer values.')
-    if (option === '--orderBy' && !/^[a-z][a-z0-9]*_(asc|desc)$/i.test(value))
-      throw new Error('The --orderBy option requires a field_asc or field_desc value.')
-    if (option === '--browseType' && !/^[a-z]+$/i.test(value))
-      throw new Error('The --browseType option requires an alphabetic value.')
+    if (numericOptions.has(option) && !positiveId(value))
+      throw new Error('Scope and pagination options require positive integers.')
+    if (option === '--order-by' && !/^[a-z][a-z0-9]*_(asc|desc)$/i.test(value))
+      throw new Error('The --order-by option requires a field_asc or field_desc value.')
+    if (option === '--browse-type' && !/^[a-z]+$/i.test(value))
+      throw new Error('The --browse-type option requires an alphabetic value.')
+    if (option === '--fields' && !/^[a-z][a-z0-9_.]*(,[a-z][a-z0-9_.]*)*$/i.test(value))
+      throw new Error('Expected comma-separated field names.')
     if (option === '--filters') {
       let filters
       try { filters = JSON.parse(value) }
@@ -120,11 +113,19 @@ function validateReadCommand(command) {
         throw new Error('The --filters option requires a JSON array of search conditions.')
     }
   }
+  if (seen.has('--all') && seen.has('--page'))
+    throw new Error('Use either --all or --page.')
+  const scopes = ['--product', '--project', '--execution'].filter(scope => seen.has(scope))
+  if (scopes.length !== (resource === 'bug' ? 1 : 0))
+    throw new Error('Only bug list requires exactly one scope.')
 }
 
 function configPath(explicitPath) {
   const configured = explicitPath ?? (process.env.ZENTAO_CONFIG_FILE?.trim() ? process.env.ZENTAO_CONFIG_FILE : undefined)
-  if (!configured) return join(homedir(), '.config', 'zentao', 'zentao.json')
+  if (!configured) {
+    const xdg = process.env.XDG_CONFIG_HOME
+    return join(xdg && isAbsolute(xdg) ? xdg : join(homedir(), '.config'), 'zentao', 'zentao.json')
+  }
   const expanded = configured === '~'
     ? homedir()
     : /^~[/\\]/.test(configured) ? join(homedir(), configured.slice(2)) : configured
@@ -133,9 +134,8 @@ function configPath(explicitPath) {
 
 function commandEnvironment() {
   const environment = { ...process.env, NO_COLOR: '1' }
-  // CLI 0.2.0 otherwise falls back to these values and may log in automatically.
-  for (const key of ['ZENTAO_URL', 'ZENTAO_ACCOUNT', 'ZENTAO_PASSWORD', 'ZENTAO_TOKEN', 'ZENTAO_CONFIG_FILE'])
-    delete environment[key]
+  for (const key of Object.keys(environment))
+    if (key.startsWith('ZENTAO_')) delete environment[key]
   return environment
 }
 
@@ -148,13 +148,17 @@ function redactDiagnostic(message) {
 }
 
 function cliFailure(error) {
+  // Child-process errors can include the entire response. Only surface sanitized diagnostics.
+  if (error.code === 'ENOENT') return new Error('zentao CLI is not installed or is not on PATH.')
+  if (error.name === 'AbortError') return new Error('ZenTao request cancelled.')
+  if (error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') return new Error('ZenTao output exceeded the 16 MiB response limit.')
+  if (error.killed) return new Error('ZenTao command timed out.')
   const outputs = [error.stderr, error.stdout].filter(output => typeof output === 'string' && output.trim())
   for (const output of outputs) {
     let failure
     try { failure = JSON.parse(output).error }
     catch { continue }
     if (!failure || typeof failure.message !== 'string') continue
-    // CLI 0.2.0 formats {error:{code:"1006",message,details?}}, without the E prefix.
     const code = /^E?\d{4}$/.test(String(failure.code)) ? `E${String(failure.code).replace(/^E/, '')}` : undefined
     const diagnosis = redactDiagnostic(failure.message)
     const guidance = code === 'E1006' ? ' No usable saved login; log in to the intended server with zentao login, then retry.' : ''
@@ -166,59 +170,75 @@ function cliFailure(error) {
     : `ZenTao command failed (${error.code ?? 'unknown exit status'}).`)
 }
 
-async function invokeCli(temporaryConfig, args, signal, format = 'json') {
+async function invokeCli(temporaryConfig, args, signal, profile) {
   try {
-    const result = await execFileAsync('zentao', [
-      '--config', temporaryConfig, `--format=${format}`, '--machine-readable',
-      '--timeout', String(requestTimeoutMs), ...args,
-    ], {
+    const options = args[0] === '--version' ? [] : ['--format=json', '--no-input', '--timeout', String(requestTimeoutMs)]
+    if (profile) options.push('--profile', profile)
+    const result = await execFileAsync('zentao', ['--config', temporaryConfig, ...options, ...args], {
       env: commandEnvironment(), timeout: commandTimeoutMs, maxBuffer: maxOutputBytes,
       encoding: 'utf8', killSignal: 'SIGKILL', signal,
     })
     return result.stdout
   }
   catch (error) {
-    if (error.code === 'ENOENT') throw new Error('zentao CLI is not installed or is not on PATH.')
-    if (error.name === 'AbortError') throw new Error('ZenTao request cancelled.')
-    if (error.killed) throw new Error('ZenTao command timed out or exceeded its output limit.')
     throw cliFailure(error)
   }
 }
 
-function parseJson(output) {
-  try {
-    return JSON.parse(output)
-  }
-  catch {
-    throw new Error('ZenTao CLI returned invalid JSON; verify the installed CLI version.')
-  }
+function parseResult(output) {
+  let result
+  try { result = JSON.parse(output) }
+  catch { throw new Error('ZenTao CLI returned invalid JSON. Check zentao-cli 0.9.3 or newer.') }
+  if (result?.ok !== true || result.data == null || !result.meta || typeof result.meta !== 'object' || Array.isArray(result.meta))
+    throw new Error('Invalid ZenTao CLI response. Expected {ok:true,data,meta}.')
+  return result
 }
 
-async function profileMetadata(temporaryConfig, signal) {
-  const result = parseJson(await invokeCli(temporaryConfig, ['profile'], signal))
-  if (!result || !Array.isArray(result.profiles) || typeof result.currentProfile !== 'string')
-    throw new Error('ZenTao CLI returned an unsupported profile response.')
-  const profiles = result.profiles.map(profile => {
+async function profileMetadata(invoke) {
+  const version = (await invoke(['--version'])).trim()
+  const [major, minor, patch] = version.split('.').map(Number)
+  if (!/^\d+\.\d+\.\d+$/.test(version) || (major === 0 && (minor < 9 || (minor === 9 && patch < 3))))
+    throw new Error('ZenTao CLI 0.9.3 or newer is required. Check the CLI on the Node process PATH.')
+  const { data } = parseResult(await invoke(['profile', 'list']))
+  if (!Array.isArray(data)) throw new Error('ZenTao CLI returned an unsupported profile response.')
+  const profiles = data.map(profile => {
     if (!profile || typeof profile.key !== 'string' || typeof profile.server !== 'string'
-        || typeof profile.account !== 'string' || profile.key !== `${profile.account}@${profile.server}`)
+        || typeof profile.account !== 'string' || !profile.account || typeof profile.current !== 'boolean'
+        || profile.key !== `${profile.account}@${profile.server}`)
       throw new Error('ZenTao CLI returned invalid profile metadata.')
     normalizeServer(profile.server)
-    return {
-      key: profile.key, server: profile.server, account: profile.account,
-      current: profile.key === result.currentProfile,
-    }
+    return { key: profile.key, server: profile.server, account: profile.account, current: profile.current }
   })
-  if (profiles.length === 0)
+  if (!profiles.length)
     throw new Error('No saved login. Log in to the intended server with zentao login, then retry.')
-  return { currentProfile: result.currentProfile, profiles }
+  const active = profiles.filter(profile => profile.current)
+  if (active.length > 1) throw new Error('Multiple current ZenTao profiles.')
+  return { currentProfile: active[0]?.key ?? null, profiles }
 }
 
-function parseVersionOutput(output) {
-  const cli = /Zentao CLI:\s*(\S+)/i.exec(output)?.[1]
-  const server = /Zentao Server:\s*(\S+)\s*\(([^)\s]+)\)/i.exec(output)
-  if (!cli || !server)
-    throw new Error('ZenTao CLI returned an unrecognized version response; verify the installed CLI version.')
-  return { cli, serverVersion: server[1], server: server[2] }
+async function readCommand(command, invoke, binding) {
+  if (command.at(-1) === '--help') return { help: (await invoke(command)).trim() }
+  if (command[0] === 'version') return parseResult(await invoke(command)).data
+  if (command[1] === 'screenshot') {
+    const { data: bug } = await readCommand(['bug', 'get', command[2]], invoke)
+    return readScreenshot(bug, binding, Number(command[3]), async id =>
+      parseResult(await invoke(['file', 'read', id])).data)
+  }
+  // Force full detail (including HTML and custom fields). Explicit --fields still wins on lists.
+  const result = parseResult(await invoke(['--view=full', ...command]))
+  const { data, meta } = result
+  if (command[1] === 'get') {
+    if (!['string', 'number'].includes(typeof data.id) || String(data.id) !== command[2])
+      throw new Error('Missing or mismatched ZenTao detail ID.')
+    if (binding && command[0] === 'bug') meta.screenshotIds = screenshotIds(data, binding)
+  }
+  else {
+    if (!Array.isArray(data)) throw new Error('Expected a ZenTao list.')
+    if (command.includes('--all') && (meta.processingScope !== 'all' || meta.hasMore !== false
+        || meta.truncated !== false || meta.total !== data.length || meta.fetched !== data.length || meta.returned !== data.length))
+      throw new Error('Incomplete ZenTao list. Verify pagination before using this result.')
+  }
+  return result
 }
 
 export async function run(args = process.argv.slice(2), { workspaceRoot } = {}) {
@@ -230,10 +250,11 @@ export async function run(args = process.argv.slice(2), { workspaceRoot } = {}) 
     if (options.server && options.server !== resolved.binding.server)
       throw new Error('Requested server conflicts with the effective binding; no request was sent')
     options.server = resolved.binding.server
+    options.binding = resolved.binding
   }
   const directory = await mkdtemp(join(tmpdir(), 'zentao-connection-'))
   const temporaryConfig = join(directory, 'zentao.json')
-  const controller = new AbortController()
+  const controller = new globalThis.AbortController()
   const cancel = () => controller.abort()
   process.once('SIGINT', cancel)
   process.once('SIGTERM', cancel)
@@ -246,26 +267,23 @@ export async function run(args = process.argv.slice(2), { workspaceRoot } = {}) 
     }
     catch (error) {
       if (error.code === 'ENOENT')
-        throw new Error('CLI configuration not found. Log in with zentao login or provide the correct --config path.')
-      throw new Error('Unable to create a private copy of the CLI configuration.')
+        throw new Error('CLI configuration not found. Log in with zentao login or provide the correct --config path.', { cause: error })
+      throw new Error('Unable to create a private copy of the CLI configuration.', { cause: error })
     }
-    const metadata = await profileMetadata(temporaryConfig, controller.signal)
+    const invoke = (args, profile) => invokeCli(temporaryConfig, args, controller.signal, profile)
+    const metadata = await profileMetadata(invoke)
     if (options.action === 'profiles') return metadata
     const matching = metadata.profiles.filter(profile => profile.key === options.profile)
     if (matching.length !== 1)
       throw new Error('Exact profile key is missing or duplicated. Select an existing full key with zentao-init.')
     if (normalizeServer(matching[0].server) !== options.server)
       throw new Error('The selected profile belongs to a different server than this repository.')
-    await invokeCli(temporaryConfig, ['profile', options.profile, '--silent'], controller.signal)
-    const selected = await profileMetadata(temporaryConfig, controller.signal)
-    const active = selected.profiles.filter(profile => profile.key === selected.currentProfile)
-    if (selected.currentProfile !== options.profile || active.length !== 1
-        || normalizeServer(active[0].server) !== options.server)
-      throw new Error('CLI profile selection did not match the repository connection; no business request was sent.')
-    if (options.command[0] === 'version')
-      return parseVersionOutput(await invokeCli(temporaryConfig, options.command, controller.signal, 'markdown'))
-    const output = await invokeCli(temporaryConfig, options.command, controller.signal)
-    return options.command.at(-1) === '--help' ? { help: output.trim() } : parseJson(output)
+    const selected = args => invoke(args, options.profile)
+    const { data: identity } = parseResult(await selected(['auth', 'status']))
+    if (identity.source !== 'profile' || identity.account !== matching[0].account
+        || normalizeServer(identity.server) !== options.server)
+      throw new Error('CLI profile selection did not match the repository connection. No business request was sent.')
+    return await readCommand(options.command, selected, options.binding)
   }
   finally {
     process.removeListener('SIGINT', cancel)
@@ -274,7 +292,7 @@ export async function run(args = process.argv.slice(2), { workspaceRoot } = {}) 
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   try {
     console.log(JSON.stringify(await run(), null, 2))
   }

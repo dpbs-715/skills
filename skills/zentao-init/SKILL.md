@@ -1,7 +1,7 @@
 ---
 name: zentao-init
 description: Initialize, inspect, migrate, or update a workspace ZenTao binding, retaining .zentao for unregistered repositories. Select a server, one required project, and an optional product. Use for /zentao-init, $zentao-init, binding or changing ZenTao address/product/project, migrating .zentao, or validating a binding. Does not change ZenTao business objects.
-compatibility: Requires Node.js 24+ and an installed, authenticated `zentao` CLI supporting `--config` (0.2.0 or newer). Git resolves the project root automatically.
+compatibility: Requires Node.js 24+ and an installed, authenticated `zentao` CLI 0.9.3 or newer. Git resolves the project root automatically.
 ---
 
 # ZenTao Init
@@ -119,8 +119,8 @@ retry discovery. Do not initialize against a different logged-in service.
 
 Select an account on that server using the shared rules and pin its exact
 profile key for all reads in this invocation. Run each read through the
-connection script, which selects the profile only inside a temporary CLI
-configuration. Do not switch the global profile, even temporarily.
+connection script, which passes the profile per command and checks the effective
+account against a private copy of the CLI configuration. Do not switch the global profile, even temporarily.
 
 For an existing version 2 mapping with an explicitly changed server, show the
 old and proposed URLs before querying. Re-select and validate the product and
@@ -132,13 +132,13 @@ unchanged until all proposed binding choices are authorized and verified.
 When the user provides a product ID, validate it with:
 
 ```sh
-node <connection-script> run --server '<server>' --profile '<profile-key>' -- product <id>
+node <connection-script> run --server '<server>' --profile '<profile-key>' -- product get <id>
 ```
 
 When no product ID was supplied, query candidates with:
 
 ```sh
-node <connection-script> run --server '<server>' --profile '<profile-key>' -- product --all --pick=id,name
+node <connection-script> run --server '<server>' --profile '<profile-key>' -- product list --all --fields=id,name
 ```
 
 If an explicit name resolves to one exact match, use it as the proposed choice.
@@ -163,8 +163,8 @@ products.
 Apply the same rules to the project:
 
 ```sh
-node <connection-script> run --server '<server>' --profile '<profile-key>' -- project <id>
-node <connection-script> run --server '<server>' --profile '<profile-key>' -- project --all --pick=id,name
+node <connection-script> run --server '<server>' --profile '<profile-key>' -- project get <id>
+node <connection-script> run --server '<server>' --profile '<profile-key>' -- project list --all --fields=id,name
 ```
 
 If an explicit name resolves to one exact match, use it as the proposed choice.
@@ -175,9 +175,10 @@ and the CLI returns product membership for the project, verify that the selected
 project is compatible with it. If the response does not expose that
 relationship, do not invent or claim that it was verified.
 
-If a command shape or returned field differs in the installed CLI version, run
-`product --help` or `project --help` through the connection script and adapt to the
-installed version instead of guessing. Do not assume a `props` subcommand exists.
+Use the successful response's `data` array for choices and its `data` object for
+details. The helper verifies the requested ID. Confirm the name before saving.
+An incomplete list or a failed read cannot establish that an object is absent.
+Use `project list --help` or `product get --help` through the helper for action details.
 
 ### 6. Preview and write
 

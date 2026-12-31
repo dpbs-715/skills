@@ -95,7 +95,13 @@ pnpm skills project binding-import zentao --cwd /work/scm-api --workspace scm --
 server, one required project, and an optional product.
 [zentao-bug-list](../skills/zentao-bug-list/SKILL.md) lists and prioritizes Bugs
 in that scope (read-only), and [zentao-fix-bug](../skills/zentao-fix-bug/SKILL.md)
-fixes one scoped Bug.
+fixes one scoped Bug or inspects its screenshots without changing code.
+
+Use `zentao-cli` 0.9.3 or newer on the PATH used by Node. The shared helper
+pins the saved account per command and keeps the global login unchanged.
+[Read an existing screenshot](../skills/zentao-fix-bug/SKILL.md#read-screenshots)
+on ZenTao Open Source 22.5+ with download permission. The helper accepts
+only images referenced by a Bug in the bound scope.
 
 ## PostgreSQL
 

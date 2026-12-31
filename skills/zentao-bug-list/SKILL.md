@@ -1,7 +1,7 @@
 ---
 name: zentao-bug-list
 description: List, filter, sort, and summarize the current repository's ZenTao Bugs using its effective workspace or legacy binding. Use for /zentao-bug-list, $zentao-bug-list, assigned or pending Bugs, status/severity/priority/keyword filters, and prioritizing a Bug queue. Read-only; does not fix Bugs or change Bug state.
-compatibility: Requires Git, Node.js 24+, a version 2 effective ZenTao binding, and a logged-in zentao CLI 0.2.0 or newer supporting --config. Prefers my bugs (CLI 0.3.0 or newer); falls back to scoped Bug lists otherwise.
+compatibility: Requires Git, Node.js 24+, a version 2 effective ZenTao binding, and a logged-in zentao CLI 0.9.3 or newer.
 ---
 
 # ZenTao Bug List
@@ -64,14 +64,14 @@ Do not remove filters to make an empty result non-empty.
 Read [the query reference](references/query.md) before building commands. It
 contains both entry points and their shared pagination protocol:
 
-- Current login's assigned Bugs: prefer `my bugs --browseType=assignedTo`.
+- Current login's assigned Bugs: prefer `my bugs --browse-type=assignedTo`.
 - Other/all assignees, or an unsupported personal entry: use the bound
   product/project Bug list.
 
 Fetch raw rows with the fields needed for filtering. Keep pagination separate
-from local filtering and the display count. The query reference covers the old
-CLI help error, cached version information, and scoped fallback; these are
-execution details, not questions the user needs to answer.
+from local filtering and the display count. Check the returned scope and completeness before using the rows.
+For a screenshot request on a specific Bug, use the read-only screenshot
+workflow in [zentao-fix-bug]({{REPO_ROOT}}/skills/zentao-fix-bug/SKILL.md#read-screenshots) separately. Never download images to build a queue.
 
 ## 4. Aggregate, filter, and order
 
@@ -132,5 +132,5 @@ is not supported by these ZenTao skills. If asked, say so, do not run raw
 
 Use the shared connection workflow for authentication/configuration errors.
 Report permission or scope errors as returned; do not switch servers or accounts.
-On a failed page, identify the page and label any displayed data incomplete.
+If pagination fails, identify the page when known and label partial data incomplete.
 An empty successful response is a result, not proof that an interface is broken.

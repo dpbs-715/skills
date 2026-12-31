@@ -240,8 +240,8 @@ test('ZenTao helper inspects bindings without credentials and rejects conflictin
   const original = JSON.stringify({ currentProfile: profile, profiles: [{ key: profile, server: serverA, account: 'alice', token: 'imaginary-secret-token' }] })
   await writeFile(config, original)
   const read = ['run', '--root', c.api, '--config', config, '--profile', profile]
-  const result = await invoke([...read, '--', 'bug', '7'], c.root)
-  assert.equal(JSON.parse(result.stdout).server, serverA)
-  await assert.rejects(invoke([...read, '--server', serverB, '--', 'bug', '7'], c.root), /conflicts with the effective binding/)
+  const result = await invoke([...read, '--', 'bug', 'get', '7'], c.root)
+  assert.equal(JSON.parse(result.stdout).data.server, serverA)
+  await assert.rejects(invoke([...read, '--server', serverB, '--', 'bug', 'get', '7'], c.root), /conflicts with the effective binding/)
   assert.equal(await readFile(config, 'utf8'), original)
 })

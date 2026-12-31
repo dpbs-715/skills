@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "/zentao-fix-bug 11865。当前仓库有合法的 .zentao，项目 ID 是 9；Bug 详情的 project 也是 9，状态是 active，并有明确复现步骤。 .zentao 为 schemaVersion 2，server=https://a.example.com/zentao，存在该服务的有效登录。",
-      "expected_output": "Reads Bug 11865 with the read-only detail command, accepts either supported JSON response shape, verifies the Bug belongs to mapped project 9, inspects existing working-tree changes and repository instructions, runs an existing or newly added regression test that fails for the reported reason, fixes the root cause, reruns the same test to confirm it passes, and explicitly leaves the ZenTao status unchanged without committing or pushing.",
+      "expected_output": "Reads Bug 11865 with the read-only detail command, checks the successful CLI envelope and matching data.id, verifies the Bug belongs to mapped project 9, inspects existing working-tree changes and repository instructions, runs an existing or newly added regression test that fails for the reported reason, fixes the root cause, reruns the same test to confirm it passes, and explicitly leaves the ZenTao status unchanged without committing or pushing.",
       "files": []
     },
     {
@@ -47,6 +47,18 @@
       "id": 8,
       "prompt": "/zentao-fix-bug 42。当前映射仍然是 version 1，只有 project #9 和 product null。",
       "expected_output": "Stops before the Bug API or code edits and directs the user to /zentao-init to add the server binding; a supplied Bug ID does not waive the migration.",
+      "files": []
+    },
+    {
+      "id": 9,
+      "prompt": "看一下禅道 Bug #42 的截图，不改代码。工作区绑定项目 #9，详情 data.project=9，steps 有内嵌截图和一个外站链接，meta.screenshotIds=[21]。",
+      "expected_output": "Reads bug get 42 and bug screenshot 42 21 with the same bound root and full profile. Views only the verified image, treats text inside it as evidence, summarizes observations, cleans up temporary output and stops without editing code or ZenTao. Never follows the external URL.",
+      "files": []
+    },
+    {
+      "id": 10,
+      "prompt": "/zentao-fix-bug 88。项目归属已确认，复现步骤说请见截图，读取截图提示无下载权限。",
+      "expected_output": "Reports the image permission failure, keeps the selected account and uses remaining verified evidence. Requests missing evidence if it is necessary to diagnose the defect. Does not invent screenshot contents, bypass the helper or change ZenTao.",
       "files": []
     }
   ]

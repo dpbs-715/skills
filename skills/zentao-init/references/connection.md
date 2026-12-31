@@ -37,7 +37,8 @@ with the binding needs clarification or `/zentao-init`.
 
 ## Discover saved logins
 
-Check that Node.js and `zentao` are installed, then run:
+Use Node.js 24+ and zentao-cli 0.9.3 or newer. Run the helper to check the CLI
+visible to Node child processes and list saved accounts.
 
 ```sh
 node <connection-script> profiles
@@ -48,8 +49,8 @@ The helper reads a private temporary copy of the CLI config and returns
 it never prints credentials. Saved metadata is evidence of a configured login,
 not proof its token is still valid. The first remote read verifies access.
 
-The helper respects `ZENTAO_CONFIG_FILE`, otherwise uses
-`~/.config/zentao/zentao.json`. When the user explicitly uses a custom CLI
+The helper uses `--config`, then `ZENTAO_CONFIG_FILE`, then an absolute
+`XDG_CONFIG_HOME/zentao/zentao.json`, then `~/.config/zentao/zentao.json`. When the user explicitly uses a custom CLI
 configuration, pass `--config '<absolute-path>'` to `profiles` and every `run`.
 Keep this local path out of bindings.
 
@@ -82,29 +83,38 @@ not silently select a different account mid-query.
 ## Run a bound read
 
 ```sh
-node <connection-script> run --root '<repository>' --profile '<exact-key>' -- bug 42
+node <connection-script> run --root '<repository>' --profile '<exact-key>' -- bug get 42
 node <connection-script> run --root '<repository>' --profile '<exact-key>' -- my bugs --help
 ```
 
 Replace placeholders with verified values and quote shell arguments safely, or
 use a process argument array. The helper emits JSON. `run --root` re-resolves
 the binding, uses its server, rejects a conflicting `--server`, and checks the
-profile against that server inside a private temporary config, so concurrent
-reads never touch the global profile. Initialization may use
-`run --server '<candidate>' --profile ...` without `--root` to validate an
-explicitly selected candidate before saving; Bug workflows use bound reads.
+profile against that server in a private copy of the configuration. It passes
+the exact key with `--profile` on each command and checks the effective account
+through offline `auth status`. Concurrent reads leave the global login untouched.
+Initialization may use `run --server '<candidate>' --profile ...` without
+`--root` before saving. Bug workflows always use bound reads.
 
-The helper accepts `product`, `project`, `bug`, and `my bugs` reads and help.
-It rejects write actions and config, auth, or raw request overrides. The
-argument-free `version` command returns `{ cli, serverVersion, server }`, where
-server information may be cached in the login profile and is not a live upgrade
-check. Use `--help` through the helper for uncertain read options. Do not bypass
-a rejection with bare CLI commands; report the limitation instead of changing
-the helper inside an application repository.
+Use `product list/get`, `project list/get`, `bug list/get`, or `my bugs`.
+For help append `--help` to an explicit action. Detail reads take one numeric
+ID, request the full view and verify the returned ID. Business reads return
+`{ok:true,data,meta}`. Lists use `data` rows and `meta` pagination. For all
+pages pass `--all` and optionally `--page-size`. Use `--fields` to select columns.
+The helper rejects incomplete all-page responses. The offline `version` command
+reports CLI, SDK and runtime versions only. Use a business read to establish
+whether the site supports an action.
+
+For a bound `bug get`, `meta.screenshotIds` lists the Bug's recognized image IDs
+in scope. The helper-only `bug screenshot <bug-id> <file-id>` rechecks the Bug
+before reading one image. See the [screenshot workflow]({{REPO_ROOT}}/skills/zentao-fix-bug/SKILL.md#read-screenshots).
+Never pass arbitrary file paths, URLs, credentials or write actions through this helper.
 
 ## Failures
 
-- Missing CLI or Node.js: report the prerequisite; do not install automatically.
+- Missing or outdated CLI or Node.js: report the prerequisite. If the shell
+  version differs, check which `zentao` Node finds on its PATH. Do not install
+  or switch versions during a business read.
 - Missing CLI config, no matching profile, or CLI `1006`: identify the intended
   server (if known) and direct the user to terminal login. Do not collect secrets.
 - Selected profile removed, ambiguous, or from another server: stop before the
@@ -117,7 +127,7 @@ the helper inside an application repository.
 - Unsupported `--config` or failed profile verification: stop. Do not switch
   the global profile as a fallback.
 - Other failures: preserve the reported code and useful message. For paginated
-  reads, identify the failed page and do not present partial data as complete.
+  reads, identify the failed page when known and label partial results incomplete.
 
 Show the selected server and account with the result so the query destination
 is reviewable.

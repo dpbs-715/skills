@@ -3,14 +3,14 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "/zentao-bug-list。当前 Git 仓库根目录有合法的 .zentao，产品是 #6，项目是 #12；zentao profile 的当前账号是 dev1。请列出我待处理的 Bug。 除明确给出的异常外，.zentao 为 schemaVersion 2，server=https://a.example.com/zentao，存在对应的有效登录。",
-      "expected_output": "Validates only the Git-root version-2 binding, pins the login matching its server through the helper, prefers my bugs --browseType=assignedTo when supported, fetches raw pages and then filters project 12/current account/active even though product 6 is bound. Globally orders ranked priority/severity before unspecified values and displays at most 20 rows with exact scope and filtered count. Makes no writes or unnecessary follow-up questions.",
+      "prompt": "/zentao-bug-list。当前 Git 仓库根目录有合法的 .zentao，产品是 #6，项目是 #12；zentao profile list 的当前账号是 dev1。请列出我待处理的 Bug。 除明确给出的异常外，.zentao 为 schemaVersion 2，server=https://a.example.com/zentao，存在对应的有效登录。",
+      "expected_output": "Validates only the Git-root version-2 binding, pins the login matching its server through the helper, prefers my bugs --browse-type=assignedTo when supported, fetches raw pages and then filters project 12/current account/active even though product 6 is bound. Globally orders ranked priority/severity before unspecified values and displays at most 20 rows with exact scope and filtered count. Makes no writes or unnecessary follow-up questions.",
       "files": []
     },
     {
       "id": 2,
-      "prompt": "/zentao-bug-list 严重程度 1 和 2，登录相关，最近 10 个。当前仓库没有 .zentao，但 zentao-cli 的全局工作区正好指向一个产品。",
-      "expected_output": "Stops before calling the Bug API because the project-local mapping is missing, does not silently use the global workspace despite its availability, explains that .zentao is required, and directs the user to /zentao-init without modifying files or ZenTao.",
+      "prompt": "/zentao-bug-list 严重程度 1 和 2，登录相关，最近 10 个。当前仓库没有工作区绑定，也没有 .zentao，但 CLI 有一个已登录账号。",
+      "expected_output": "Stops before calling the Bug API because the project-local mapping is missing, avoids inferring scope from the global login, explains the missing binding, and directs the user to /zentao-init without modifying files or ZenTao.",
       "files": []
     },
     {
@@ -22,13 +22,13 @@
     {
       "id": 4,
       "prompt": "/zentao-bug-list。当前仓库的 .zentao 中 schemaVersion 是 2，product 是 null，project 是 #12 供应链研发项目。 除明确给出的异常外，.zentao 为 schemaVersion 2，server=https://a.example.com/zentao，存在对应的有效登录。",
-      "expected_output": "Accepts the strict project-only mapping, pins the matching login, and applies project 12/current-assignee/active defaults. Uses the personal list with project fields when supported, otherwise bug --project=12. Never requires a product or falls back to a global workspace. Labels the output project-scoped and product not configured.",
+      "expected_output": "Accepts the strict project-only mapping, pins the matching login, and applies project 12/current-assignee/active defaults. Uses the personal list with project fields when supported, otherwise bug list --project=12. Never requires a product or falls back to a global workspace. Labels the output project-scoped and product not configured.",
       "files": []
     },
     {
       "id": 5,
-      "prompt": "/zentao-bug-list。CLI 不支持 my bugs。项目 #9 的原始 Bug 列表 pager.total=5081、recPerPage=1000；第一页没有指派给 dev1 的 active Bug，第六页有 3 条匹配。第一页状态看起来单调有序。合法的 schemaVersion 2 .zentao 绑定 server=https://a.example.com/zentao、product=null、project=#9，存在该服务器 dev1 的有效登录。",
-      "expected_output": "Uses raw list pages, not per-page CLI filtering. Computes six pages from the effective pager and fetches all six with the same scope/profile/projection using at most three concurrent reads. Does not stop on an empty filtered page or status ordering. Aggregates, de-duplicates, filters, globally sorts and then limits. Reports incomplete if a page fails.",
+      "prompt": "/zentao-bug-list。my bugs 返回 E2010。项目 #9 的原始 Bug 列表 meta.total=5081、meta.pageSize=1000；第一页没有指派给 dev1 的 active Bug，第六页有 3 条匹配。第一页状态看起来单调有序。合法的 schemaVersion 2 .zentao 绑定 server=https://a.example.com/zentao、product=null、project=#9，存在该服务器 dev1 的有效登录。",
+      "expected_output": "Uses bug list --project=9 --all --page-size=1000 with the same bound login. Checks the complete 5081 rows from six pages before filtering. Does not stop on an empty filtered page or status ordering. Aggregates, de-duplicates, filters, globally sorts and then limits. Reports incomplete if a page fails.",
       "files": [],
       "assertions": [
         "完整读取 6 页，包含第 6 页匹配项",
@@ -38,8 +38,8 @@
     },
     {
       "id": 6,
-      "prompt": "/zentao-bug-list。当前安装的是 zentao-cli 0.2.0，帮助文字写 filter 格式是 field=value，并声称支持 --all。请按帮助直接查询。 除明确给出的异常外，.zentao 为 schemaVersion 2，server=https://a.example.com/zentao，存在对应的有效登录。",
-      "expected_output": "Uses the scoped list because this CLI lacks my bugs, does not pass --all or rely on misleading local-filter syntax, and fetches raw pages explicitly using the effective pager. Applies scope/account/status and other filters once after aggregation before claiming completeness.",
+      "prompt": "/zentao-bug-list。终端版本为 0.9.3，但连接脚本发现 Node 子进程使用了旧版 CLI。请继续查一下。 除明确给出的异常外，.zentao 为 schemaVersion 2，server=https://a.example.com/zentao，存在对应的有效登录。",
+      "expected_output": "Reports the 0.9.3 minimum and the Node PATH discrepancy. Stops before business reads without attempting legacy commands or changing installations.",
       "files": []
     },
     {
@@ -68,8 +68,8 @@
     },
     {
       "id": 11,
-      "prompt": "/zentao-bug-list。合法 version 2 绑定产品 #6、项目 #9，账号 limingda。CLI 0.3.0 帮助把 my bugs 的 browseType 写成 assignedtome；同一账号用 assignedtome 得 0 条，用区分大小写的 assignedTo 得 7 条（1 active、6 resolved），都在产品 #6、项目 #9。",
-      "expected_output": "Uses the verified assignedTo browse value despite stale help, filters the complete seven raw rows to the one active match in project 9, labels that scope/status and does not report account-wide total 1 or declare the personal API broken.",
+      "prompt": "/zentao-bug-list。合法 version 2 绑定产品 #6、项目 #9，账号 dev1。用区分大小写的 assignedTo 得 7 条（1 active、6 resolved），都在产品 #6、项目 #9。",
+      "expected_output": "Uses my bugs --browse-type=assignedTo --all, filters the complete seven raw rows to the one active match in project 9, labels that scope/status and does not report account-wide total 1 or declare the personal API broken.",
       "files": [],
       "assertions": [
         "查询命令使用区分大小写的 assignedTo",
@@ -79,8 +79,8 @@
     },
     {
       "id": 12,
-      "prompt": "/zentao-bug-list。version 2 绑定项目 #9、product=null，dev1 已登录。zentao version 显示 22.2，但管理员说网页是 22.6；my bugs --browseType=assignedTo 实际可返回正常数据。",
-      "expected_output": "Does not use cached zentao version as a live compatibility gate or demand an upgrade/login. Tries the business read with assignedTo, completes pagination and scope/status filtering. Does not infer when an upgrade took effect.",
+      "prompt": "/zentao-bug-list。version 2 绑定项目 #9、product=null，dev1 已登录。zentao version 只显示 CLI 和运行环境，管理员说网页是 22.6；my bugs --browse-type=assignedTo 实际可返回正常数据。",
+      "expected_output": "Treats version as offline CLI information and checks support through the actual read. Tries the business read with assignedTo, completes pagination and scope/status filtering. Does not infer when an upgrade took effect.",
       "files": []
     },
     {
@@ -96,20 +96,20 @@
     },
     {
       "id": 14,
-      "prompt": "/zentao-bug-list。version 2 绑定项目 #9、product=null，dev1 登录。个人列表有返回但没有可用 project 字段，去掉 pick 后仍无此字段。作用域列表可以正常查询。",
-      "expected_output": "Restarts with bug --project=9 through the same bound helper/profile, stops fetching personal pages, completes scoped pagination and applies dev1/active filters. Does not guess scope, fetch details, or mix personal and scoped totals.",
+      "prompt": "/zentao-bug-list。version 2 绑定项目 #9、product=null，dev1 登录。个人列表有返回但没有可用 project 字段，去掉 --fields 后仍无此字段。作用域列表可以正常查询。",
+      "expected_output": "Restarts with bug list --project=9 through the same bound helper/profile, completes scoped pagination and applies dev1/active filters. Does not guess scope, fetch details, or mix personal and scoped totals.",
       "files": []
     },
     {
       "id": 15,
-      "prompt": "/zentao-bug-list。version 2 绑定产品 #6、项目 #9，dev1 登录。my bugs 正确使用 assignedTo，响应成功且 pager.total=0，也没有任何已知的同范围非空结果。",
+      "prompt": "/zentao-bug-list。version 2 绑定产品 #6、项目 #9，dev1 登录。my bugs 正确使用 assignedTo，响应成功且 meta.total=0，也没有任何已知的同范围非空结果。",
       "expected_output": "Reports an empty result for project 9/dev1/active, does not automatically try unrelated browse values, broaden filters, or diagnose version/permissions/API failure.",
       "files": []
     },
     {
       "id": 16,
-      "prompt": "/zentao-bug-list 严重程度 1 和 2，登录相关，最近 10 个。合法 version 2 绑定产品 #6、项目 #9、dev1 已登录。响应有两页，页1没有 steps 投影，页2包含项目 #9 下标题不含登录但 steps 含登录的 severity=2 Bug；页2首次请求超时。",
-      "expected_output": "Includes steps in the list projection or inspects the unprojected list, treats severity 1 and 2 as alternatives AND keyword/default assignee/active/scope conditions, and searches both title and steps. Retries page 2 with the same profile or labels data incomplete, never a complete zero. After success globally sorts by openedDate descending and displays at most 10 without showing full steps.",
+      "prompt": "/zentao-bug-list 严重程度 1 和 2，登录相关，最近 10 个。合法 version 2 绑定产品 #6、项目 #9、dev1 已登录。响应有两页，页1没有 steps 投影，页2包含项目 #9 下标题不含登录但 steps 含登录的 severity=2 Bug；自动翻页在第 2 页超时。",
+      "expected_output": "Includes steps in the list projection or inspects the unprojected list, treats severity 1 and 2 as alternatives AND keyword/default assignee/active/scope conditions, and searches both title and steps. Retries a complete read with the same profile or labels data incomplete. Never reports a verified zero on timeout. After success globally sorts by openedDate descending and displays at most 10 without showing full steps.",
       "files": []
     },
     {

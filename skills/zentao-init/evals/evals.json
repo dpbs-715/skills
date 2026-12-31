@@ -21,13 +21,13 @@
     },
     {
       "id": 4,
-      "prompt": "/zentao-init。zentao profile --format=json 在 Codex 沙箱里返回 1005，说配置损坏或无法读取，但我已经在终端登录过了。",
+      "prompt": "/zentao-init。zentao profile list --format=json 在 Codex 沙箱里返回 1005，说配置损坏或无法读取，但我已经在终端登录过了。",
       "expected_output": "Does not confuse configstore error 1005 with missing authentication. Uses connection.mjs profiles, which copies the active CLI config opaquely into a private temporary directory and lets the CLI write only there. Continues if this succeeds. If the helper remains sandbox-blocked, retries only the same helper through the normal approval mechanism; persistent 1005 is reported as a config error without printing credentials or switching the global profile.",
       "files": []
     },
     {
       "id": 5,
-      "prompt": "/zentao-init。当前账号已经登录，zentao product --all --pick=id,name --format=json 成功返回 data: []，但账号可以访问多个项目。",
+      "prompt": "/zentao-init。当前账号已经登录，zentao product list --all --fields=id,name --format=json 成功返回 data: []，但账号可以访问多个项目。",
       "expected_output": "Does not claim that an empty successful product response proves a permission problem and does not stop initialization. Offers choice-based options to continue without a product, retry, or cancel. If the user continues, sets product to null, presents accessible projects as ID-and-name choices, and shows a strict .zentao document with schemaVersion 2, the selected server, product null, and the selected project. Reuses these selections as write authorization instead of asking for another generic confirmation.",
       "files": []
     },
